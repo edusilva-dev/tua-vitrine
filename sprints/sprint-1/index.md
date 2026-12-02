@@ -6,7 +6,7 @@
 
 ## Estado do sprint
 
-- **Status:** em implementação; tarefas 01–06 concluídas.
+- **Status:** em implementação; tarefas 01–07 concluídas.
 - **Tema:** product analytics e UX analytics com PostHog.
 - **Produto:** Tua Vitrine.
 - **Públicos observados:** lojistas autenticados e visitantes anônimos das vitrines públicas.
@@ -144,15 +144,16 @@ modules/observability/
 
 - Lojista autenticado: `distinct_id = user.id` interno e estável.
 - Visitante da vitrine: permanece anônimo; não criar perfil de pessoa.
-- Loja: `group_type = "store"`, `group_key = store.id`.
-- Todo evento de loja também inclui `store_id` como propriedade para consultas que não dependam de
-  Group Analytics.
+- Loja autenticada ou evento de servidor: `group_type = "store"`, `group_key = store.id`.
+- Eventos administrativos e de servidor também incluem `store_id` como propriedade para consultas
+  que não dependam de Group Analytics.
 - Nunca usar e-mail, telefone, slug, nome da pessoa ou nome da loja como identificador.
 - No logout, executar `reset()` para impedir que a próxima pessoa herde a identidade anterior.
 
 O SDK web deve usar perfis apenas para pessoas identificadas. A identificação é montada no layout do
-admin, onde `userId` e `StoreDTO` já são resolvidos no servidor. Na vitrine pública, apenas a loja é
-associada; o visitante continua anônimo.
+admin, onde `userId` e `StoreDTO` já são resolvidos no servidor. Na vitrine pública, a política
+cookieless posterior remove `store_id` e `product_id` e não associa grupo; o visitante continua
+anônimo e os resultados dessa superfície são agregados.
 
 ### 5. Cliente e servidor compartilham o mesmo catálogo de eventos
 
@@ -297,6 +298,10 @@ texto do CTA, referrer, URL completa ou parâmetros UTM.
 `whatsapp_clicked.location` aceita apenas `store_hero`, `product_card`, `product_detail` e `cart`.
 Nunca enviar número, mensagem, nome do produto ou conteúdo do carrinho.
 
+Os contratos de storefront recebem IDs internamente para manter uma API consistente e permitir uma
+política futura, mas o adaptador do browser os remove antes do envio. Portanto, os eventos públicos
+atuais não podem ser segmentados ou reconciliados por loja/produto no PostHog.
+
 ## Activation Funnel
 
 A jornada atravessa identidades diferentes: o visitante anônimo da LP pode se tornar lojista, o
@@ -337,6 +342,11 @@ funil padrão, pois um breakdown/filtro por `store_id` não muda a unidade de ag
 4. `catalog_viewed`;
 5. `whatsapp_clicked`.
 
+**Bloqueio registrado:** a política cookieless aprovada depois do desenho inicial remove os IDs e o
+grupo nos passos públicos 4 e 5. A tarefa 09 não deve criar um funil de loja incorreto. Esse insight
+permanece bloqueado até uma nova decisão de privacidade autorizar uma chave de loja pseudônima ou
+outra agregação tecnicamente validada.
+
 Configuração inicial dos dois insights:
 
 - janela de conversão: 14 dias;
@@ -374,9 +384,10 @@ Cartões mínimos:
    `catalog_viewed`, `product_viewed`, `whatsapp_clicked`, `subscription_started` ou
    `subscription_cancelled` nos últimos 7 dias, agregadas por grupo `store` ou consulta HogQL por
    `store_id`;
-8. visualizações de catálogo — total e lojas únicas;
+8. visualizações de catálogo — total; lojas únicas ficam indisponíveis na política cookieless atual;
 9. visualizações de produto — total e taxa por `catalog_viewed`;
-10. cliques no WhatsApp — total, lojas únicas e taxa por `catalog_viewed`;
+10. cliques no WhatsApp — total e taxa por `catalog_viewed`; lojas únicas ficam indisponíveis na
+    política cookieless atual;
 11. assinaturas iniciadas e canceladas — tendência por plano;
 12. conversão dos três funis de LP, onboarding do lojista e ativação da loja.
 
@@ -488,7 +499,7 @@ Nenhuma dessas dependências autoriza inserir segredos no repositório.
 | 04 | [Identificar e agrupar por loja](./tasks/04-store-identification.md) | 02, 03 | Concluída |
 | 05 | [Implementar consentimento e política do servidor](./tasks/05-consent-and-server-privacy-policy.md) | 01–04 | Concluída |
 | 06 | [Instrumentar eventos do lojista](./tasks/06-merchant-lifecycle-events.md) | 02–05 | Concluída |
-| 07 | [Instrumentar LP, vitrine, WhatsApp e billing](./tasks/07-storefront-whatsapp-and-billing-events.md) | 02–05 | Pendente |
+| 07 | [Instrumentar LP, vitrine, WhatsApp e billing](./tasks/07-storefront-whatsapp-and-billing-events.md) | 02–05 | Concluída |
 | 08 | [Habilitar replay e privacy masking](./tasks/08-session-replay-and-privacy-masking.md) | 01–05 | Pendente |
 | 09 | [Criar Activation Funnel](./tasks/09-activation-funnel.md) | 06, 07 | Pendente |
 | 10 | [Criar Product Health Dashboard](./tasks/10-product-health-dashboard.md) | 06, 07, 09 | Pendente |
@@ -534,3 +545,5 @@ O sprint está pronto somente quando:
 | 2026-11-26 | LP e vitrine usam coleta automática cookieless; painel exige escolha | medir superfícies públicas sem persistência e manter controle no painel |
 | 2026-11-26 | captura server-side permanece desativada em produção | a preferência do painel ainda existe somente no navegador |
 | 2026-11-27 | eventos de resultado são enviados após commit e fora da transação | falha analítica não pode reverter uma operação do lojista |
+| 2026-12-02 | eventos públicos preservam somente dimensões agregadas | a política cookieless remove IDs internos e impede agrupamento por loja no browser |
+| 2026-12-02 | billing compara o estado anterior e o confirmado pela Stripe | evitar duplicidade em reentregas, invoices e atualizações sem transição |

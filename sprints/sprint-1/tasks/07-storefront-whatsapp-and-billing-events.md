@@ -1,5 +1,7 @@
 # 07 — Instrumentar LP, vitrine, WhatsApp e billing
 
+**Status:** concluída em 2026-12-02.
+
 ## Objetivo
 
 Registrar conversão da LP, descoberta de catálogo, interesse em produto, intenção de contato e ciclo
@@ -44,19 +46,19 @@ em produção até a política definida no documento mestre ser aprovada e imple
 
 ## Critérios de aceite
 
-- [ ] a LP registra uma visualização consentida por montagem real, sem duplicar por render;
-- [ ] os cinco locais de CTA usam enums e preservam a navegação mesmo se analytics falhar;
-- [ ] evento da LP não contém URL, referrer, UTM, texto do botão ou outra propriedade livre;
-- [ ] preview não gera eventos de storefront;
-- [ ] `catalog_viewed` não substitui nem duplica o `STORE_VIEW` interno;
-- [ ] `whatsapp_clicked` cobre as quatro localizações com enum válido;
-- [ ] evento de WhatsApp não contém telefone, mensagem, nome, preço ou carrinho;
-- [ ] navegação para WhatsApp continua mesmo se analytics falhar;
-- [ ] reentrega do mesmo webhook não duplica assinatura;
-- [ ] o adaptador server-side respeita a política de habilitação/base legal aprovada;
-- [ ] mudança de plano/cancelamento informa plano e estado corretos;
-- [ ] falha de captura não faz o webhook retornar erro após a atualização ter sido aplicada;
-- [ ] eventos de vitrine mantêm visitante anônimo e grupo da loja.
+- [x] a LP registra uma visualização automática por montagem real, sem duplicar por render;
+- [x] os cinco locais de CTA usam enums e preservam a navegação mesmo se analytics falhar;
+- [x] evento da LP não contém URL, referrer, UTM, texto do botão ou outra propriedade livre;
+- [x] preview não gera eventos de storefront;
+- [x] `catalog_viewed` não substitui nem duplica o `STORE_VIEW` interno;
+- [x] `whatsapp_clicked` cobre as quatro localizações com enum válido;
+- [x] evento de WhatsApp não contém telefone, mensagem, nome, preço ou conteúdo do carrinho;
+- [x] navegação para WhatsApp continua mesmo se analytics falhar;
+- [x] reentrega do mesmo webhook não duplica assinatura;
+- [x] o adaptador server-side respeita a política de habilitação/base legal aprovada;
+- [x] mudança de plano/cancelamento informa plano e estado corretos;
+- [x] falha de captura não faz o webhook retornar erro após a atualização ter sido aplicada;
+- [x] eventos da vitrine mantêm o visitante cookieless e removem IDs internos antes do envio.
 
 ## Validação
 
@@ -72,3 +74,21 @@ em produção até a política definida no documento mestre ser aprovada e imple
 
 Ad blockers e rejeição de consentimento tornam a telemetria client-side incompleta. O dashboard não
 deve ser apresentado como contabilidade financeira nem substituir a fonte de billing.
+
+## Implementação concluída
+
+- A LP usa um componente cliente pequeno, classifica a origem em vocabulário fechado e delega os
+  cinco CTAs por atributos tipados.
+- A vitrine envia uma impressão do catálogo por montagem, mantém a métrica PostgreSQL independente e
+  ignora o preview administrativo.
+- Hero, card, detalhe e carrinho registram a intenção imediatamente antes de abrir o WhatsApp. O
+  payload leva apenas localização e contagem agregada quando aplicável; o adaptador público remove
+  `store_id` e `product_id` conforme a política cookieless da tarefa 05.
+- O webhook cria `StripeWebhookEvent` e aplica a assinatura na mesma transação. Somente depois do
+  commit ele compara o estado anterior com o confirmado e emite início, troca de plano ou
+  cancelamento. Reentregas e eventos equivalentes não repetem a captura.
+- O `distinct_id` de billing vem do membro responsável da loja e nunca é incluído nas propriedades.
+  Em produção, esses eventos continuam em noop enquanto `POSTHOG_SERVER_ENABLED` estiver bloqueado
+  pela política registrada.
+- Testes de integração cobrem ativação, troca de plano, cancelamento agendado, cancelamento imediato,
+  reentrega e falha do fornecedor depois do commit.

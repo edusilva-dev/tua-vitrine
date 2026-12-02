@@ -9,6 +9,10 @@ import { AppError } from "@/lib/server/http";
 import { logger } from "@/lib/server/logger";
 import { assertBillingEnabled, getStripe, getStripePriceIds } from "@/lib/server/stripe";
 import {
+  type BillingLifecycleOptions,
+  billingLifecycleAnalytics,
+} from "@/modules/observability/server/billing-lifecycle";
+import {
   type BillingPlan,
   billingPlanSchema,
   type PaidBillingPlan,
@@ -25,6 +29,24 @@ const RECOVERABLE_STRIPE_STATUSES = new Set([
   "paused",
   "incomplete",
 ]);
+const ANALYTICS_STARTED_STATUSES = new Set(["ACTIVE", "TRIALING"]);
+const ANALYTICS_CANCELLED_STATUSES = new Set(["CANCELED", "INCOMPLETE_EXPIRED"]);
+
+type BillingAnalyticsEvent =
+  | {
+      type: "subscription_started";
+      storeId: string;
+      userId: string;
+      plan: PaidBillingPlan;
+      billingStatus: "ACTIVE" | "TRIALING";
+    }
+  | {
+      type: "subscription_cancelled";
+      storeId: string;
+      userId: string;
+      plan: PaidBillingPlan;
+      effectiveImmediately: boolean;
+    };
 
 function toDate(timestamp: number | null | undefined) {
   return timestamp ? new Date(timestamp * 1000) : null;
@@ -625,7 +647,7 @@ export async function activateInternalTrial(context: StoreContext): Promise<void
   });
 }
 
-export async function processStripeEvent(event: Stripe.Event) {
+export async function processStripeEvent(event: Stripe.Event, options?: BillingLifecycleOptions) {
   let subscription: Stripe.Subscription | null = null;
 
   if (event.type.startsWith("customer.subscription.")) {
@@ -655,21 +677,119 @@ export async function processStripeEvent(event: Stripe.Event) {
     }
   }
 
+  let analyticsEvents: BillingAnalyticsEvent[];
+
   try {
-    await db.$transaction(async (tx) => {
+    analyticsEvents = await db.$transaction(async (tx) => {
       await tx.stripeWebhookEvent.create({ data: { id: event.id, type: event.type } });
 
-      if (!subscription) return;
+      if (!subscription) return [];
+
+      const stripeCustomerId = customerId(subscription.customer);
+      const before = await tx.storeSubscription.findUnique({
+        where: { stripeCustomerId },
+        select: {
+          storeId: true,
+          plan: true,
+          status: true,
+          cancelAtPeriodEnd: true,
+          store: {
+            select: {
+              members: {
+                where: { role: "OWNER" },
+                orderBy: { createdAt: "asc" },
+                select: { userId: true },
+                take: 1,
+              },
+            },
+          },
+        },
+      });
 
       const storeId = await applyStripeSubscription(tx, subscription);
 
       if (storeId) {
         await tx.stripeWebhookEvent.update({ where: { id: event.id }, data: { storeId } });
       }
+
+      const userId = before?.store.members[0]?.userId;
+
+      if (!storeId || !before || !userId) return [];
+
+      const next = subscriptionData(subscription);
+      const paidPlan = paidBillingPlanSchema.safeParse(next.plan ?? before.plan);
+
+      if (!paidPlan.success) return [];
+
+      const events: BillingAnalyticsEvent[] = [];
+      const started =
+        ANALYTICS_STARTED_STATUSES.has(next.status) &&
+        (!before.status ||
+          !ANALYTICS_STARTED_STATUSES.has(before.status) ||
+          before.plan !== next.plan);
+
+      if (started && (next.status === "ACTIVE" || next.status === "TRIALING")) {
+        events.push({
+          type: "subscription_started",
+          storeId,
+          userId,
+          plan: paidPlan.data,
+          billingStatus: next.status,
+        });
+      }
+
+      const cancelledImmediately =
+        ANALYTICS_CANCELLED_STATUSES.has(next.status) &&
+        (!before.status || !ANALYTICS_CANCELLED_STATUSES.has(before.status)) &&
+        !before.cancelAtPeriodEnd;
+      const cancellationScheduled = !before.cancelAtPeriodEnd && next.cancelAtPeriodEnd;
+
+      if (cancelledImmediately || cancellationScheduled) {
+        events.push({
+          type: "subscription_cancelled",
+          storeId,
+          userId,
+          plan: paidPlan.data,
+          effectiveImmediately: cancelledImmediately,
+        });
+      }
+
+      return events;
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return;
 
     throw error;
+  }
+
+  const analytics = billingLifecycleAnalytics(options);
+
+  for (const analyticsEvent of analyticsEvents) {
+    try {
+      if (analyticsEvent.type === "subscription_started") {
+        await analytics.subscriptionStarted(
+          { distinctId: analyticsEvent.userId },
+          {
+            storeId: analyticsEvent.storeId,
+            plan: analyticsEvent.plan,
+            billingStatus: analyticsEvent.billingStatus,
+          }
+        );
+      } else {
+        await analytics.subscriptionCancelled(
+          { distinctId: analyticsEvent.userId },
+          {
+            storeId: analyticsEvent.storeId,
+            plan: analyticsEvent.plan,
+            effectiveImmediately: analyticsEvent.effectiveImmediately,
+          }
+        );
+      }
+    } catch (error) {
+      logger.warn(
+        { err: error, event: analyticsEvent.type },
+        "Falha ao registrar evento de billing no analytics."
+      );
+    }
   }
 }

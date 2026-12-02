@@ -92,6 +92,7 @@ export function Storefront({
   const [search, setSearch] = useState(filters.q ?? "");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const impression = useRef<string | null>(null);
+  const catalogViewed = useRef(false);
   const favoriteIds = selection.likes.join(",");
   const favoriteIdList = useMemo(() => (favoriteIds ? favoriteIds.split(",") : []), [favoriteIds]);
   const basePath = preview ? "/admin/preview" : `/${store.slug}`;
@@ -113,7 +114,9 @@ export function Storefront({
   }, [filters.q]);
 
   useEffect(() => {
-    if (preview) return;
+    if (preview || catalogViewed.current) return;
+
+    catalogViewed.current = true;
 
     analytics.catalogViewed({
       storeId: store.id,
@@ -121,6 +124,21 @@ export function Storefront({
       source: promotionActive ? "campaign" : "direct",
     });
   }, [plan, preview, promotionActive, store.id]);
+
+  function trackWhatsapp(
+    location: "store_hero" | "product_card" | "product_detail" | "cart",
+    productId?: string,
+    cartSize?: number
+  ) {
+    if (preview) return;
+
+    analytics.whatsappClicked({
+      storeId: store.id,
+      location,
+      ...(productId ? { productId } : {}),
+      ...(cartSize === undefined ? {} : { cartSize }),
+    });
+  }
 
   useEffect(() => {
     if (search === (filters.q ?? "")) return;
@@ -380,6 +398,7 @@ export function Storefront({
                   )}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() => trackWhatsapp("store_hero")}
                 >
                   <MessageCircle />
                   Conversar com a loja
@@ -704,7 +723,8 @@ export function Storefront({
                           return;
                         }
 
-                        if (store.whatsapp)
+                        if (store.whatsapp) {
+                          trackWhatsapp("product_card", product.id);
                           window.open(
                             whatsappLink(
                               store.whatsapp,
@@ -713,6 +733,7 @@ export function Storefront({
                             "_blank",
                             "noopener,noreferrer"
                           );
+                        }
                       }}
                     >
                       <MessageCircle />
@@ -859,6 +880,7 @@ export function Storefront({
           onLike={() => selection.toggleLike(selected.id)}
           onAdd={addToCart}
           onClose={() => setSelected(null)}
+          onWhatsapp={() => trackWhatsapp("product_detail", selected.id)}
         />
       ) : null}
       <CartSheet
@@ -867,6 +889,7 @@ export function Storefront({
         cart={selection.cart}
         setCart={selection.setCart}
         store={store}
+        onWhatsapp={(cartSize) => trackWhatsapp("cart", undefined, cartSize)}
       />
     </div>
   );

@@ -24,12 +24,14 @@ export function CartSheet({
   cart,
   setCart,
   store,
+  onWhatsapp,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   cart: CartLine[];
   setCart: (cart: CartLine[]) => void;
   store: StoreDTO;
+  onWhatsapp: (cartSize: number) => void;
 }) {
   const [products, setProducts] = useState<ProductDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -124,6 +126,7 @@ export function CartSheet({
         return;
       }
 
+      onWhatsapp(fresh.reduce((count, line) => count + line.quantity, 0));
       window.location.assign(whatsappLink(store.whatsapp, cartMessage(store.name, fresh)));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível abrir o WhatsApp.");

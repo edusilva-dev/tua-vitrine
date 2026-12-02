@@ -37,6 +37,7 @@ export function ProductDetail({
   onLike,
   onAdd,
   onClose,
+  onWhatsapp,
 }: {
   product: ProductDTO;
   store: StoreDTO;
@@ -45,6 +46,7 @@ export function ProductDetail({
   onLike: () => void;
   onAdd: (line: CartLine) => void;
   onClose: () => void;
+  onWhatsapp: () => void;
 }) {
   const [variantId, setVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -183,6 +185,7 @@ export function ProductDetail({
                       href={whatsappLink(store.whatsapp, message)}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={onWhatsapp}
                     >
                       <MessageCircle />
                       Perguntar no WhatsApp
