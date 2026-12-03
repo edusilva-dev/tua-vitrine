@@ -16,5 +16,9 @@ export default async function SettingsPage() {
     listCategories(context),
   ]);
 
-  return <StoreSettings store={store} entitlements={entitlements} categories={categories} />;
+  return (
+    <div className="ph-no-capture">
+      <StoreSettings store={store} entitlements={entitlements} categories={categories} />
+    </div>
+  );
 }

@@ -15,11 +15,13 @@ export default async function OnboardingPage({
         : "FREE";
 
   return (
-    <OnboardingFlow
-      key={params.new === "1" ? "new" : (store?.id ?? "first")}
-      store={store}
-      newStore={params.new === "1"}
-      signupPlan={signupPlan}
-    />
+    <div className="ph-no-capture">
+      <OnboardingFlow
+        key={params.new === "1" ? "new" : (store?.id ?? "first")}
+        store={store}
+        newStore={params.new === "1"}
+        signupPlan={signupPlan}
+      />
+    </div>
   );
 }

@@ -12,7 +12,7 @@ export default async function SupportPage() {
   const summary = await getStorefrontFeedbackSummary(await getAdminContext());
 
   return (
-    <div className="space-y-6">
+    <div className="ph-no-capture space-y-6">
       <div>
         <p className="eyebrow">FALE COM A GENTE</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Suporte</h1>

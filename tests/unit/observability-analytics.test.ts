@@ -8,7 +8,14 @@ import {
   ANALYTICS_CONSENT_VERSION,
   readAnalyticsConsent,
 } from "@/modules/observability/client/consent";
-import { createAnalyticsConsentController } from "@/modules/observability/client/posthog-consent";
+import {
+  createAnalyticsConsentController,
+  maskReplayAttribute,
+  sanitizeReplayRequest,
+  shouldRecordSessionReplay,
+  stripReplayUrl,
+  syncSessionReplay,
+} from "@/modules/observability/client/posthog-consent";
 import {
   analyticsEventSchemas,
   analyticsEvents,
@@ -226,6 +233,67 @@ describe("contrato de analytics", () => {
 });
 
 describe("adaptador de analytics do browser", () => {
+  test("libera replay somente no painel após consentimento e exclui preview", () => {
+    expect(shouldRecordSessionReplay("/admin", "accepted", true)).toBe(true);
+    expect(shouldRecordSessionReplay("/admin/products", "accepted", true)).toBe(true);
+    expect(shouldRecordSessionReplay("/admin/preview", "accepted", true)).toBe(false);
+    expect(shouldRecordSessionReplay("/admin", "unknown", true)).toBe(false);
+    expect(shouldRecordSessionReplay("/admin", "rejected", true)).toBe(false);
+    expect(shouldRecordSessionReplay("/entrar", "accepted", true)).toBe(false);
+    expect(shouldRecordSessionReplay("/minha-loja", "accepted", true)).toBe(false);
+    expect(shouldRecordSessionReplay("/admin", "accepted", false)).toBe(false);
+  });
+
+  test("inicia e encerra replay de forma idempotente", () => {
+    let recording = false;
+    const startSessionRecording = mock(() => {
+      recording = true;
+    });
+    const stopSessionRecording = mock(() => {
+      recording = false;
+    });
+    const client = {
+      sessionRecordingStarted: () => recording,
+      startSessionRecording,
+      stopSessionRecording,
+    };
+
+    syncSessionReplay(client, "/admin", "accepted", true);
+    syncSessionReplay(client, "/admin/products", "accepted", true);
+    syncSessionReplay(client, "/admin/preview", "accepted", true);
+    syncSessionReplay(client, "/admin/preview", "rejected", true);
+
+    expect(startSessionRecording).toHaveBeenCalledTimes(1);
+    expect(stopSessionRecording).toHaveBeenCalledTimes(1);
+  });
+
+  test("remove query e fragmento de URLs antes do replay", () => {
+    expect(stripReplayUrl("https://example.test/admin/billing?session_id=secret#payment")).toBe(
+      "https://example.test/admin/billing"
+    );
+    expect(stripReplayUrl("/admin/products#new")).toBe("/admin/products");
+    expect(stripReplayUrl("/admin")).toBe("/admin");
+    expect(
+      sanitizeReplayRequest({
+        name: "https://example.test/admin?token=secret",
+        method: "GET",
+      })
+    ).toEqual({ name: "https://example.test/admin", method: "GET" });
+  });
+
+  test("remove atributos e imagens que podem carregar conteúdo livre", () => {
+    expect(maskReplayAttribute("alt", "Nome do produto")).toBe("");
+    expect(maskReplayAttribute("src", "https://cdn.test/private-image.webp")).toBe("");
+    expect(maskReplayAttribute("data-customer", "email@example.test")).toBe("");
+    expect(maskReplayAttribute("href", "/admin/billing?session_id=secret#done")).toBe(
+      "/admin/billing"
+    );
+    expect(maskReplayAttribute("style", "color: red; background: url(secret.png)")).toBe(
+      "color: red; background: url()"
+    );
+    expect(maskReplayAttribute("class", "grid gap-4")).toBe("grid gap-4");
+  });
+
   test("captura superfícies públicas automaticamente e exige aceite no painel", () => {
     expect(hasAnalyticsConsent("landing", "unknown")).toBe(true);
     expect(hasAnalyticsConsent("storefront", "rejected")).toBe(true);

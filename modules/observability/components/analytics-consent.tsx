@@ -16,6 +16,7 @@ import {
 import type { AnalyticsConsentState } from "../client/consent";
 import {
   acceptAnalyticsConsent,
+  reconcileSessionReplay,
   rejectAnalyticsConsent,
   restoreAnalyticsConsent,
 } from "../client/posthog-consent";
@@ -35,6 +36,10 @@ export function AnalyticsConsent() {
       setConsent("unknown");
     }
   }, [isAdmin]);
+
+  useEffect(() => {
+    reconcileSessionReplay(pathname, consent ?? "unknown");
+  }, [consent, pathname]);
 
   function accept() {
     acceptAnalyticsConsent();
@@ -66,8 +71,9 @@ export function AnalyticsConsent() {
                 Você escolhe sobre as métricas
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Podemos usar métricas para entender o que funciona e melhorar a Tua Vitrine. Você
-                pode aceitar ou recusar sem alterar o funcionamento do app. Saiba mais na nossa{" "}
+                Podemos usar métricas e gravações protegidas das telas do painel para entender o que
+                funciona e melhorar a Tua Vitrine. Textos, campos e áreas sensíveis ficam ocultos.
+                Você pode aceitar ou recusar sem alterar o funcionamento do app. Saiba mais na nossa{" "}
                 <Link
                   className="font-medium text-foreground underline underline-offset-4"
                   href="/privacidade?retorno=/admin"
@@ -105,8 +111,9 @@ export function AnalyticsConsent() {
           <DialogHeader>
             <DialogTitle>Preferências de privacidade</DialogTitle>
             <DialogDescription>
-              As métricas estão {consent === "accepted" ? "permitidas" : "recusadas"}. Você pode
-              mudar essa escolha quando quiser. Veja os detalhes na{" "}
+              As métricas e gravações protegidas do painel estão{" "}
+              {consent === "accepted" ? "permitidas" : "recusadas"}. Você pode mudar essa escolha
+              quando quiser. Veja os detalhes na{" "}
               <Link href="/privacidade?retorno=/admin">política de privacidade</Link>.
             </DialogDescription>
           </DialogHeader>
