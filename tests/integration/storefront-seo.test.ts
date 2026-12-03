@@ -33,7 +33,10 @@ const input = (name: string): ProductInput => ({
 beforeAll(async () => {
   storeId = (await createStore({ name: "SEO ativa", slug: `seo-active-${run}` })).id;
   otherStoreId = (await createStore({ name: "SEO rascunho", slug: `seo-draft-${run}` })).id;
-  await db.store.update({ where: { id: storeId }, data: { status: "ACTIVE" } });
+  await db.store.update({
+    where: { id: storeId },
+    data: { status: "ACTIVE", whatsapp: "+5511999999999", onboardingCompletedAt: new Date() },
+  });
 });
 afterAll(async () => {
   await db.store.deleteMany({ where: { id: { in: [storeId, otherStoreId].filter(Boolean) } } });
