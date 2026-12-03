@@ -284,6 +284,8 @@ test.describe("vitrine pública", () => {
       await page.getByRole("button", { name: "Curtir Cookie com chocolate", exact: true }).click();
       await page.getByRole("button", { name: "Ver Cookie com chocolate", exact: true }).click();
       await expect(page.getByRole("button", { name: "Adicionar ao carrinho" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toBeHidden();
       await page.reload();
       await expect(
         page.getByRole("button", { name: "Descurtir Cookie com chocolate", exact: true })
