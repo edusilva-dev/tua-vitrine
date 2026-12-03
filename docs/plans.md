@@ -5,14 +5,19 @@ Uma conta autenticada possui uma loja, uma vitrine pública e uma assinatura. O 
 | Recurso | Free | Essencial | Profissional |
 | --- | --- | --- | --- |
 | Preço mensal | R$ 0 | R$ 19 | R$ 39 |
-| Produtos publicados | 10 | 50 | até 1.000 por uso justo |
+| Produtos publicados | 10 | 100 | até 1.000 |
 | Importação Excel | não | sim | sim |
 | Métricas | últimos 7 dias | histórico | histórico |
-| Personalização | logo | logo e cores | completa e campanha |
-| Endereço, horário e Instagram | sim | sim | sim |
+| Logo, endereço, horário e Instagram | sim | sim | sim |
+| Cor, frase e modelo da vitrine | não | sim | sim |
+| Envio do carrinho pelo WhatsApp | sim | sim | sim |
+| Pedidos no painel | só a contagem do mês | só a contagem do mês | sim |
+| Campanha promocional | não | não | sim |
 | Marca tua vitrine | sim | não | não |
 
-O primeiro produto ativa a loja. Quando o cadastro começa por um plano pago, a ativação também inicia 14 dias de Profissional sem cartão; a entrada pelo Free não inicia o trial. Ao terminar o trial ou perder uma assinatura ativa, nenhum dado é apagado. Quando o catálogo excede o novo limite, o lojista escolhe quais produtos permanecem publicados; os demais ficam salvos como rascunho.
+O primeiro produto ativa a loja. Quando o cadastro começa por um plano pago, a ativação também inicia 14 dias de Profissional sem cartão; a entrada pelo Free não inicia o trial. Ao terminar o trial ou perder uma assinatura ativa, nenhum dado é apagado: cor, frase, modelo, campanha e pedidos ficam guardados, deixam de ter efeito e voltam se o lojista retornar ao plano. Salvar as configurações sem permissão não altera a aparência guardada. Quando o catálogo excede o novo limite, o lojista escolhe quais produtos permanecem publicados; os demais ficam salvos como rascunho.
+
+As métricas contam visitas, visualizações, curtidas e cliques no WhatsApp. O registro de pedidos é descrito em `docs/orders.md`.
 
 O campo available indica se um produto publicado pode ser comprado. O campo published indica se aparece na vitrine e consome uma vaga do plano. Toda regra de permissão é validada no servidor.
 

@@ -111,22 +111,6 @@ async function applyStripeSubscription(
     where: { stripeCustomerId },
     select: { storeId: true },
   });
-  const resetProfessionalFeatures =
-    nextSubscription.plan === "ESSENTIAL" &&
-    (nextSubscription.status === "ACTIVE" || nextSubscription.status === "TRIALING");
-  const resetToFree = ["CANCELED", "INCOMPLETE_EXPIRED"].includes(nextSubscription.status);
-
-  if (billing && (resetProfessionalFeatures || resetToFree)) {
-    await tx.store.update({
-      where: { id: billing.storeId },
-      data: {
-        template: "grid",
-        customization: { version: 1, tagline: "" },
-        ...(resetToFree ? { primaryColor: "#2563eb" } : {}),
-      },
-    });
-    await tx.promotionCampaign.deleteMany({ where: { storeId: billing.storeId } });
-  }
 
   if (subscription.status === "trialing" || subscription.status === "active") {
     await tx.storeSubscription.updateMany({
@@ -509,26 +493,15 @@ export async function changePlan(context: StoreContext, input: unknown) {
 
   const customer = await ensureCustomer(context);
 
-  await db.$transaction([
-    db.storeSubscription.update({
-      where: { id: customer.id },
-      data: {
-        plan: "FREE",
-        status: "CANCELED",
-        trialUsedAt: customer.trialUsedAt ?? new Date(),
-        cancelAtPeriodEnd: false,
-      },
-    }),
-    db.store.update({
-      where: { id: context.storeId },
-      data: {
-        primaryColor: "#2563eb",
-        template: "grid",
-        customization: { version: 1, tagline: "" },
-      },
-    }),
-    db.promotionCampaign.deleteMany({ where: { storeId: context.storeId } }),
-  ]);
+  await db.storeSubscription.update({
+    where: { id: customer.id },
+    data: {
+      plan: "FREE",
+      status: "CANCELED",
+      trialUsedAt: customer.trialUsedAt ?? new Date(),
+      cancelAtPeriodEnd: false,
+    },
+  });
 
   return { url: null };
 }

@@ -113,5 +113,7 @@ describe("seleções e WhatsApp", () => {
     expect(url.searchParams.get("text")).toContain("2x Caneca · Azul");
     expect(message).toContain("39,80");
     expect(message).not.toContain("http");
+    expect(message).not.toContain("Pedido #");
+    expect(cartMessage("Ateliê", lines, 1042)).toStartWith("Pedido #1042\n\nOlá, Ateliê!");
   });
 });

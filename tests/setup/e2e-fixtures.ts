@@ -28,6 +28,7 @@ export async function cleanFixtures(db: ReturnType<typeof testDatabase>) {
       OR: [
         { events: { some: { storeId: { in: storeIds } } } },
         { likes: { some: { storeId: { in: storeIds } } } },
+        { orders: { some: { storeId: { in: storeIds } } } },
       ],
     },
     select: { id: true },
@@ -39,6 +40,7 @@ export async function cleanFixtures(db: ReturnType<typeof testDatabase>) {
       id: { in: sessions.map((session) => session.id) },
       events: { none: {} },
       likes: { none: {} },
+      orders: { none: {} },
     },
   });
 }

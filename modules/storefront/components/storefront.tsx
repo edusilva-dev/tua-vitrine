@@ -141,6 +141,7 @@ export function Storefront({
   ) {
     if (preview) return;
 
+    void track("WHATSAPP_CLICK");
     analytics.whatsappClicked({
       storeId: store.id,
       location,
@@ -177,7 +178,7 @@ export function Storefront({
   }, [basePath, filters, promotionActive, router, search]);
 
   async function track(
-    type: "STORE_VIEW" | "PRODUCT_VIEW",
+    type: "STORE_VIEW" | "PRODUCT_VIEW" | "WHATSAPP_CLICK",
     productId?: string,
     eventId = crypto.randomUUID()
   ) {
@@ -191,6 +192,8 @@ export function Storefront({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: payload,
+          // O clique no WhatsApp sai da página antes de a resposta chegar.
+          keepalive: true,
         });
 
         if (response.ok || response.status < 500) return;
@@ -945,6 +948,7 @@ export function Storefront({
         cart={selection.cart}
         setCart={selection.setCart}
         store={store}
+        preview={preview}
         onWhatsapp={(cartSize) => trackWhatsapp("cart", undefined, cartSize)}
       />
     </div>

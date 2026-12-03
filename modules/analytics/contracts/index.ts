@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const metricEventSchema = z.object({
   eventId: z.string().uuid(),
-  type: z.enum(["STORE_VIEW", "PRODUCT_VIEW"]),
+  type: z.enum(["STORE_VIEW", "PRODUCT_VIEW", "WHATSAPP_CLICK"]),
   productId: z.string().uuid().optional(),
 });
 
@@ -32,7 +32,7 @@ export type MetricsDTO = {
   impressions: number;
   totalLikes: number;
   productViews: number;
-  productCount: number;
+  whatsappClicks: number;
   mostViewed: { id: string; name: string; count: number }[];
   mostLiked: { id: string; name: string; count: number }[];
   period: {

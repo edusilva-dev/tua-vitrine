@@ -54,9 +54,7 @@ test("recusar não impede a navegação e a versão antiga solicita nova escolha
 
   await page.goto("/privacidade");
   await expect(page).toHaveURL(/\/privacidade$/);
-  await expect(
-    page.getByRole("heading", { name: "Métricas claras, sob o seu controle" })
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Seus dados, com clareza" })).toBeVisible();
 
   await page.evaluate((key) => {
     window.localStorage.setItem(key, JSON.stringify({ version: 0, state: "accepted" }));

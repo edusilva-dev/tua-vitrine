@@ -17,7 +17,7 @@ import {
   getPublicPromotionCampaign,
   savePromotionCampaign,
 } from "@/modules/promotions/server/service";
-import { saveSettings } from "@/modules/stores/server/service";
+import { saveSettings, toStoreDTO } from "@/modules/stores/server/service";
 import { emptyStoreProfile } from "../helpers/store-profile";
 
 const database = new URL(process.env.DATABASE_URL ?? "http://invalid");
@@ -198,12 +198,51 @@ test("Free bloqueia cor e campanha, e Profissional libera campanha", async () =>
     },
   } as unknown as Stripe.Event);
 
-  expect(await db.store.findUniqueOrThrow({ where: { id: storeId } })).toMatchObject({
+  const appearance = {
     primaryColor: "#ff0000",
+    template: "list",
+    customization: { version: 1, tagline: "Profissional" },
+  };
+  const settings = {
+    ...emptyStoreProfile,
+    name: "Plano teste",
+    whatsapp: "+5511999999999",
+    catalogGrouping: "continuous",
+    logoAssetId: null,
+  };
+
+  // O Essencial mantém a aparência; a campanha só sai do ar.
+  expect(
+    await toStoreDTO(await db.store.findUniqueOrThrow({ where: { id: storeId } }))
+  ).toMatchObject(appearance);
+  expect(await getPublicPromotionCampaign(context)).toBeNull();
+
+  await db.storeSubscription.update({ where: { storeId }, data: { status: "CANCELED" } });
+
+  // No Free a vitrine volta ao padrão, mas salvar as configurações não apaga o que estava guardado.
+  expect(
+    await saveSettings(context, {
+      ...settings,
+      primaryColor: "#2563eb",
+      template: "grid",
+      customization: { version: 1, tagline: "" },
+    })
+  ).toMatchObject({
+    primaryColor: "#2563eb",
     template: "grid",
     customization: { version: 1, tagline: "" },
   });
-  expect(await getPublicPromotionCampaign(context)).toBeNull();
+  expect(await db.store.findUniqueOrThrow({ where: { id: storeId } })).toMatchObject(appearance);
+
+  await db.storeSubscription.update({
+    where: { storeId },
+    data: { plan: "PROFESSIONAL", status: "ACTIVE" },
+  });
+
+  expect(
+    await toStoreDTO(await db.store.findUniqueOrThrow({ where: { id: storeId } }))
+  ).toMatchObject(appearance);
+  expect(await getPublicPromotionCampaign(context)).toMatchObject({ title: "Oferta" });
 });
 
 test("Free ativa o trial sob demanda uma única vez", async () => {

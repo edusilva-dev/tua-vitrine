@@ -27,8 +27,8 @@ export const entitlementsSchema = z.object({
   needsProductSelection: z.boolean(),
   metricsHistoryDays: z.number().int().positive().nullable(),
   canImportProducts: z.boolean(),
-  canCustomizeColors: z.boolean(),
-  canUseFullCustomization: z.boolean(),
+  canCustomizeAppearance: z.boolean(),
+  canManageOrders: z.boolean(),
   canUsePromotionCampaign: z.boolean(),
 });
 
@@ -40,17 +40,17 @@ export const PLAN_CAPABILITIES = {
     imagesPerProductLimit: 1,
     metricsHistoryDays: 7,
     canImportProducts: false,
-    canCustomizeColors: false,
-    canUseFullCustomization: false,
+    canCustomizeAppearance: false,
+    canManageOrders: false,
     canUsePromotionCampaign: false,
   },
   ESSENTIAL: {
-    productLimit: 50,
+    productLimit: 100,
     imagesPerProductLimit: 5,
     metricsHistoryDays: null,
     canImportProducts: true,
-    canCustomizeColors: true,
-    canUseFullCustomization: false,
+    canCustomizeAppearance: true,
+    canManageOrders: false,
     canUsePromotionCampaign: false,
   },
   PROFESSIONAL: {
@@ -58,8 +58,8 @@ export const PLAN_CAPABILITIES = {
     imagesPerProductLimit: 5,
     metricsHistoryDays: null,
     canImportProducts: true,
-    canCustomizeColors: true,
-    canUseFullCustomization: true,
+    canCustomizeAppearance: true,
+    canManageOrders: true,
     canUsePromotionCampaign: true,
   },
 } as const satisfies Record<
@@ -69,8 +69,8 @@ export const PLAN_CAPABILITIES = {
     imagesPerProductLimit: number;
     metricsHistoryDays: number | null;
     canImportProducts: boolean;
-    canCustomizeColors: boolean;
-    canUseFullCustomization: boolean;
+    canCustomizeAppearance: boolean;
+    canManageOrders: boolean;
     canUsePromotionCampaign: boolean;
   }
 >;

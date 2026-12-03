@@ -213,12 +213,12 @@ export async function getMetrics(context: StoreContext, input: unknown = {}): Pr
   const period = resolveMetricsPeriod(entitlements, query);
   const eventPeriod = { occurredAt: { gte: period.from, lt: period.until } };
   const likePeriod = { createdAt: { gte: period.from, lt: period.until } };
-  const [impressions, totalLikes, productViews, productCount, viewed, liked, timelineRows] =
+  const [impressions, totalLikes, productViews, whatsappClicks, viewed, liked, timelineRows] =
     await Promise.all([
       db.metricEvent.count({ where: { storeId, type: "STORE_VIEW", ...eventPeriod } }),
       db.productLike.count({ where: { storeId, product: { archivedAt: null }, ...likePeriod } }),
       db.metricEvent.count({ where: { storeId, type: "PRODUCT_VIEW", ...eventPeriod } }),
-      db.product.count({ where: { storeId, archivedAt: null } }),
+      db.metricEvent.count({ where: { storeId, type: "WHATSAPP_CLICK", ...eventPeriod } }),
       db.metricEvent.groupBy({
         by: ["productId"],
         where: {
@@ -255,7 +255,7 @@ export async function getMetrics(context: StoreContext, input: unknown = {}): Pr
     impressions,
     totalLikes,
     productViews,
-    productCount,
+    whatsappClicks,
     mostViewed: viewed.flatMap((item) =>
       item.productId
         ? [
