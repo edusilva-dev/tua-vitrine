@@ -48,5 +48,6 @@ export type MetricsDTO = {
     label: string;
     impressions: number;
     productViews: number;
+    whatsappClicks: number;
   }[];
 };

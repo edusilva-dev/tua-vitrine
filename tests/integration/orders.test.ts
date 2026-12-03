@@ -255,11 +255,19 @@ test("cliques no WhatsApp entram nas métricas sem duplicar o mesmo evento", asy
   await recordEvent(store, sessions[0], event);
   await recordEvent(store, sessions[0], { ...event, eventId: randomUUID() });
 
-  expect(await getMetrics(store)).toMatchObject({
-    whatsappClicks: 2,
-    impressions: 0,
-    productViews: 0,
+  const metrics = await getMetrics(store);
+
+  expect(metrics).toMatchObject({ whatsappClicks: 2, impressions: 0, productViews: 0 });
+  expect(metrics.timeline.at(-1)).toMatchObject({ whatsappClicks: 2, impressions: 0 });
+
+  const year = new Date().getUTCFullYear() - 1;
+  const monthly = await getMetrics(store, {
+    from: `${year}-01-01`,
+    to: new Date().toISOString().slice(0, 10),
   });
+
+  expect(monthly.period.interval).toBe("MONTH");
+  expect(monthly.timeline.at(-1)).toMatchObject({ whatsappClicks: 2 });
 });
 
 test("o mês começa à meia-noite de Brasília", () => {
