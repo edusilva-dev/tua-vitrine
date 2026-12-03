@@ -99,6 +99,15 @@ export async function getStoreBySlug(slug: string): Promise<StoreDTO | null> {
   return store?.status === "ACTIVE" ? toStoreDTO(store) : null;
 }
 
+export function listPublicStoreSlugs(): Promise<{ slug: string; updatedAt: Date }[]> {
+  return db.store.findMany({
+    where: { status: "ACTIVE" },
+    select: { slug: true, updatedAt: true },
+    orderBy: { createdAt: "asc" },
+    take: 50_000,
+  });
+}
+
 export async function createStore(
   input: unknown,
   ownerId?: string,

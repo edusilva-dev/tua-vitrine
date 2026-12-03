@@ -12,6 +12,7 @@ import {
   Sparkles,
   Store,
 } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -95,6 +96,10 @@ const steps = [
   { number: "02", title: "Monte sua vitrine", description: "Adicione sua marca e seus produtos." },
   { number: "03", title: "Compartilhe e venda", description: "Envie seu link e receba pedidos." },
 ];
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function Home() {
   return (

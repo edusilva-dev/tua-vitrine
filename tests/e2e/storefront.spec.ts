@@ -28,6 +28,40 @@ test.describe("vitrine pública", () => {
     await expect(page.getByRole("heading", { name: "Cookie com chocolate · Dupla" })).toBeVisible();
   });
 
+  test("produto tem link compartilhável com metadados próprios", async ({ page }) => {
+    await page.goto(`/${fixtures.firstSlug}`);
+
+    await expect(page).toHaveTitle(/.+/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      new RegExp(`/${fixtures.firstSlug}$`)
+    );
+
+    const productLink = page.getByRole("link", { name: "Cookie com chocolate", exact: true });
+
+    await expect(productLink).toHaveAttribute("href", /\?produto=[0-9a-f-]{36}$/);
+    await productLink.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page).toHaveURL(/\?produto=[0-9a-f-]{36}$/);
+
+    const sharedUrl = page.url();
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page).not.toHaveURL(/produto=/);
+
+    await page.goto(sharedUrl);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page).toHaveTitle(/^Cookie com chocolate \| /);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      "content",
+      /^Cookie com chocolate \| /
+    );
+
+    await page.goto(`/${fixtures.firstSlug}?produto=00000000-0000-4000-8000-000000000000`);
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+
   test("se mantém utilizável no celular", async ({ page }) => {
     await page.goto(`/${fixtures.firstSlug}`);
 

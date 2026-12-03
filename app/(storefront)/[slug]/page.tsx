@@ -1,19 +1,48 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getEntitlements } from "@/modules/billing/server/entitlements";
-import { StorefrontPage } from "@/modules/storefront/server-page";
+import { buildStorefrontMetadata } from "@/modules/storefront/metadata";
+import { productIdFromParams } from "@/modules/storefront/product-link";
+import {
+  loadPublishedProduct,
+  parseStorefrontFilters,
+  StorefrontPage,
+} from "@/modules/storefront/server-page";
 import { getStoreBySlug } from "@/modules/stores/server/service";
 
 export const dynamic = "force-dynamic";
 
-export default async function PublicStorePage({
-  params,
-  searchParams,
-}: {
+type Props = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+};
+
+const loadStore = cache(getStoreBySlug);
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const store = await loadStore(slug);
+
+  if (store?.status !== "ACTIVE") return {};
+
+  const productId = productIdFromParams(query);
+  const product = productId ? await loadPublishedProduct(store.id, productId) : null;
+  const filters = parseStorefrontFilters(query);
+  const filtered = Boolean(
+    filters.q ||
+      filters.category ||
+      filters.available ||
+      Object.keys(filters.variants ?? {}).length ||
+      query.campaign
+  );
+
+  return buildStorefrontMetadata({ store, product, page: filters.page ?? 1, filtered });
+}
+
+export default async function PublicStorePage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const store = await getStoreBySlug(slug);
+  const store = await loadStore(slug);
 
   if (store?.status !== "ACTIVE") notFound();
 
