@@ -55,3 +55,10 @@ visitas como origem `campaign`.
   prefixo.
 - Em deploys da Vercel fora de produção (previews e staging), o robots bloqueia tudo.
 - Ambas as rotas são dinâmicas para não consultar o banco nem ler `APP_URL` durante o build.
+
+## Google Search Console
+
+- O domínio `usetuavitrine.com.br` está verificado como propriedade de domínio no Search Console
+  por um registro TXT `google-site-verification=…` na raiz, no DNS da Vercel. Não remova esse
+  registro: sem ele a propriedade perde a verificação.
+- O sitemap enviado é `https://usetuavitrine.com.br/sitemap.xml`.
