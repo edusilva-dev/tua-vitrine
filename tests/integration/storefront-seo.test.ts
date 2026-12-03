@@ -5,6 +5,7 @@ import type { ProductInput } from "@/modules/catalog/contracts";
 import {
   archiveProduct,
   findPublishedProduct,
+  listStoreHighlights,
   saveProduct,
 } from "@/modules/catalog/server/service";
 import { createStore, listPublicStoreSlugs } from "@/modules/stores/server/service";
@@ -33,6 +34,7 @@ const input = (name: string): ProductInput => ({
 beforeAll(async () => {
   storeId = (await createStore({ name: "SEO ativa", slug: `seo-active-${run}` })).id;
   otherStoreId = (await createStore({ name: "SEO rascunho", slug: `seo-draft-${run}` })).id;
+  await db.store.update({ where: { id: otherStoreId }, data: { whatsapp: "+5511988888888" } });
   await db.store.update({
     where: { id: storeId },
     data: { status: "ACTIVE", whatsapp: "+5511999999999", onboardingCompletedAt: new Date() },
@@ -64,5 +66,31 @@ describe("SEO da vitrine", () => {
     expect(await findPublishedProduct({ storeId }, archived.id)).toBeNull();
     expect(await findPublishedProduct({ storeId: otherStoreId }, published.id)).toBeNull();
     expect(await findPublishedProduct({ storeId }, "nao-e-uuid")).toBeNull();
+  });
+  test("destaques usam categorias com produto visível e isolam lojas", async () => {
+    expect(await listStoreHighlights({ storeId: otherStoreId })).toEqual([]);
+
+    const onlyProducts = await saveProduct(
+      { storeId: otherStoreId },
+      { ...input("Sem categoria"), categoryName: "" }
+    );
+
+    await db.product.update({ where: { id: onlyProducts.id }, data: { published: true } });
+    expect(await listStoreHighlights({ storeId: otherStoreId })).toEqual(["Sem categoria"]);
+
+    const visible = await saveProduct({ storeId }, { ...input("Vaso"), categoryName: "Vasos" });
+    const hidden = await saveProduct(
+      { storeId },
+      { ...input("Rascunho"), categoryName: "Ocultos" }
+    );
+
+    await db.product.update({ where: { id: visible.id }, data: { published: true } });
+    await db.product.update({ where: { id: hidden.id }, data: { published: false } });
+
+    const highlights = await listStoreHighlights({ storeId });
+
+    expect(highlights).toContain("Vasos");
+    expect(highlights).not.toContain("Ocultos");
+    expect(highlights).not.toContain("Sem categoria");
   });
 });

@@ -4,6 +4,7 @@ import type { StoreDTO } from "@/modules/stores/contracts";
 import { productHref } from "./product-link";
 
 const DESCRIPTION_LIMIT = 160;
+const OG_SIZE = { width: 1200, height: 630 };
 
 function summarize(text: string): string {
   const normalized = text.replace(/\s+/g, " ").trim();
@@ -13,16 +14,31 @@ function summarize(text: string): string {
   return `${normalized.slice(0, DESCRIPTION_LIMIT - 1).trimEnd()}…`;
 }
 
+const listFormat = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" });
+
+export function formatHighlights(highlights: string[]): string {
+  return listFormat.format(highlights);
+}
+
+function defaultStoreDescription(store: StoreDTO, highlights: string[]): string {
+  if (!highlights.length)
+    return `Conheça os produtos de ${store.name} e faça seu pedido pelo WhatsApp.`;
+
+  return `${store.name}: ${formatHighlights(highlights)}. Escolha seus produtos e faça o pedido pelo WhatsApp.`;
+}
+
 export function buildStorefrontMetadata({
   store,
   product = null,
   page = 1,
   filtered = false,
+  highlights = [],
 }: {
   store: StoreDTO;
   product?: ProductDTO | null;
   page?: number;
   filtered?: boolean;
+  highlights?: string[];
 }): Metadata {
   const basePath = `/${store.slug}`;
   let canonical = basePath;
@@ -34,11 +50,11 @@ export function buildStorefrontMetadata({
   const description = summarize(
     product
       ? product.description || `${product.name} na vitrine ${store.name}. Peça pelo WhatsApp.`
-      : store.customization.tagline ||
-          `Conheça os produtos de ${store.name} e faça seu pedido pelo WhatsApp.`
+      : store.customization.tagline || defaultStoreDescription(store, highlights)
   );
   const productImage = product?.images[0] ?? null;
-  const image: AssetDTO | null = productImage ?? store.logo;
+  const image: Pick<AssetDTO, "url" | "width" | "height"> = productImage ??
+    store.logo ?? { url: `/og/${store.slug}`, ...OG_SIZE };
 
   return {
     title: { absolute: title },
@@ -51,15 +67,13 @@ export function buildStorefrontMetadata({
       url: canonical,
       title,
       description,
-      ...(image
-        ? { images: [{ url: image.url, width: image.width, height: image.height, alt: title }] }
-        : {}),
+      images: [{ url: image.url, width: image.width, height: image.height, alt: title }],
     },
     twitter: {
-      card: productImage ? "summary_large_image" : "summary",
+      card: productImage || !store.logo ? "summary_large_image" : "summary",
       title,
       description,
-      ...(image ? { images: [image.url] } : {}),
+      images: [image.url],
     },
   };
 }

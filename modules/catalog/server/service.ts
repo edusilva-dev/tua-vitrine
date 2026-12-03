@@ -187,6 +187,27 @@ export async function findPublishedProduct(
   return product ?? null;
 }
 
+export async function listStoreHighlights(context: StoreContext, limit = 3): Promise<string[]> {
+  const visible = { storeId: context.storeId, published: true, archivedAt: null };
+  const categories = await db.category.findMany({
+    where: { storeId: context.storeId, products: { some: visible } },
+    orderBy: { position: "asc" },
+    select: { name: true },
+    take: limit,
+  });
+
+  if (categories.length) return categories.map(({ name }) => name);
+
+  const products = await db.product.findMany({
+    where: visible,
+    orderBy: { createdAt: "desc" },
+    select: { name: true },
+    take: limit,
+  });
+
+  return products.map(({ name }) => name);
+}
+
 export function listCategories(context: StoreContext): Promise<CategoryDTO[]> {
   return catalogRepository.categories(context);
 }

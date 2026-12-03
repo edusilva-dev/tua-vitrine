@@ -53,6 +53,8 @@ import { CartSheet } from "./cart-sheet";
 import { ProductDetail } from "./product-detail";
 import { ProductGallery } from "./product-gallery";
 
+const FREE_BRANDING_HREF = "/?utm_source=vitrine&utm_medium=selo_free&utm_campaign=criado_com";
+
 function selectedVariantFilter(filters: ProductFilters, name: string): string {
   const value = filters.variants?.[name];
 
@@ -407,6 +409,10 @@ export function Storefront({
           <section className="relative my-7 overflow-hidden rounded-3xl border bg-card px-7 py-9 sm:my-9 sm:px-10 sm:py-12">
             <div className="pointer-events-none absolute -right-16 -top-32 size-96 rounded-full border-[55px] border-primary/5" />
             <h1 className="relative max-w-xl font-heading text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              <span className="mb-3 block text-sm font-medium tracking-normal text-primary [overflow-wrap:anywhere]">
+                {store.name}
+                <span className="sr-only">: </span>
+              </span>
               {store.customization.tagline || "Encontre seu próximo favorito."}
             </h1>
             <p className="relative mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -892,12 +898,18 @@ export function Storefront({
             />
           ) : null}
           {showFreeBranding ? (
-            <span>
+            <a
+              href={FREE_BRANDING_HREF}
+              target="_blank"
+              rel="noopener"
+              className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-primary"
+            >
               Criado com{" "}
               <span className="font-semibold text-foreground">
                 Tua <span className="text-primary">Vitrine</span>
               </span>
-            </span>
+              <span className="sr-only"> (abre em nova aba)</span>
+            </a>
           ) : null}
         </footer>
       </main>

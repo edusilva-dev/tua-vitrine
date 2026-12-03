@@ -62,6 +62,23 @@ test.describe("vitrine pública", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
   });
 
+  test("vitrine Free identifica a loja e leva à Tua Vitrine", async ({ page }) => {
+    await page.goto(`/${fixtures.secondSlug}`);
+
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Ateliê de teste");
+
+    const badge = page.getByRole("link", { name: /Criado com Tua Vitrine/ });
+
+    await expect(badge).toHaveAttribute("href", /^\/\?utm_source=vitrine/);
+    await expect(badge).toHaveAttribute("target", "_blank");
+
+    const ogImage = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const response = await page.request.get(new URL(ogImage ?? "").pathname);
+
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-type"]).toMatch(/^image\//);
+  });
+
   test("se mantém utilizável no celular", async ({ page }) => {
     await page.goto(`/${fixtures.firstSlug}`);
 

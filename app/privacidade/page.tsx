@@ -4,7 +4,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Privacidade e cookies | tua vitrine",
+  title: "Privacidade e cookies",
   description: "Como a Tua Vitrine usa métricas e protege os dados de quem usa o produto.",
 };
 
