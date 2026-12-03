@@ -45,6 +45,7 @@ import { StorefrontFeedbackDialog } from "@/modules/feedback/components/storefro
 import { analytics } from "@/modules/observability/client/analytics";
 import type { PublicPromotionCampaignDTO } from "@/modules/promotions/contracts";
 import type { StoreDTO } from "@/modules/stores/contracts";
+import { PRODUCT_QUERY_PARAM, productHref } from "../product-link";
 import { type CartLine, lineKey } from "../selection";
 import { useSelections } from "../use-selections";
 import { whatsappLink } from "../whatsapp";
@@ -69,6 +70,7 @@ export function Storefront({
   showFreeBranding = false,
   promotion = null,
   promotionActive = false,
+  initialProduct = null,
 }: {
   store: StoreDTO;
   catalog: ProductListDTO;
@@ -80,10 +82,11 @@ export function Storefront({
   showFreeBranding?: boolean;
   promotion?: PublicPromotionCampaignDTO | null;
   promotionActive?: boolean;
+  initialProduct?: ProductDTO | null;
 }) {
   const router = useRouter();
   const selection = useSelections(store.id, store.slug, preview);
-  const [selected, setSelected] = useState<ProductDTO | null>(null);
+  const [selected, setSelected] = useState<ProductDTO | null>(initialProduct);
   const [cartOpen, setCartOpen] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [favoriteProducts, setFavoriteProducts] = useState<ProductDTO[]>([]);
@@ -93,6 +96,7 @@ export function Storefront({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const impression = useRef<string | null>(null);
   const catalogViewed = useRef(false);
+  const sharedProductViewed = useRef(false);
   const favoriteIds = selection.likes.join(",");
   const favoriteIdList = useMemo(() => (favoriteIds ? favoriteIds.split(",") : []), [favoriteIds]);
   const basePath = preview ? "/admin/preview" : `/${store.slug}`;
@@ -252,17 +256,37 @@ export function Storefront({
     return () => controller.abort();
   }, [favoriteIdList, favoriteIds, favoritesOnly, store.slug]);
 
+  function syncProductUrl(productId: string | null) {
+    const url = new URL(window.location.href);
+
+    if (productId) url.searchParams.set(PRODUCT_QUERY_PARAM, productId);
+    else url.searchParams.delete(PRODUCT_QUERY_PARAM);
+
+    window.history.replaceState(null, "", url);
+  }
+
+  function trackProductView(productId: string, source: "direct" | "campaign" | "share") {
+    void track("PRODUCT_VIEW", productId);
+
+    if (!preview) analytics.productViewed({ storeId: store.id, productId, source });
+  }
+
+  useEffect(() => {
+    if (!initialProduct || sharedProductViewed.current) return;
+
+    sharedProductViewed.current = true;
+    trackProductView(initialProduct.id, "share");
+  });
+
   function openProduct(product: ProductDTO) {
     setSelected(product);
-    void track("PRODUCT_VIEW", product.id);
+    syncProductUrl(product.id);
+    trackProductView(product.id, promotionActive ? "campaign" : "direct");
+  }
 
-    if (!preview) {
-      analytics.productViewed({
-        storeId: store.id,
-        productId: product.id,
-        source: promotionActive ? "campaign" : "direct",
-      });
-    }
+  function closeProduct() {
+    setSelected(null);
+    syncProductUrl(null);
   }
 
   function addToCart(line: CartLine) {
@@ -760,13 +784,20 @@ export function Storefront({
                       </div>
                     </div>
                     <h3>
-                      <button
-                        type="button"
-                        onClick={() => openProduct(product)}
+                      <Link
+                        href={productHref(basePath, product.id)}
+                        scroll={false}
+                        onClick={(event) => {
+                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                            return;
+
+                          event.preventDefault();
+                          openProduct(product);
+                        }}
                         className="max-w-full text-left font-heading text-base font-semibold [overflow-wrap:anywhere] underline-offset-4 hover:underline focus-visible:outline-primary"
                       >
                         {product.name}
-                      </button>
+                      </Link>
                     </h3>
                     <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {product.description || "Conheça os detalhes deste produto."}
@@ -879,7 +910,7 @@ export function Storefront({
           ready={selection.ready}
           onLike={() => selection.toggleLike(selected.id)}
           onAdd={addToCart}
-          onClose={() => setSelected(null)}
+          onClose={closeProduct}
           onWhatsapp={() => trackWhatsapp("product_detail", selected.id)}
         />
       ) : null}
