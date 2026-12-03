@@ -96,7 +96,7 @@ test("cadastra fotos e variações como descrições simples", async ({ context,
     await page.mouse.up();
     await expect(card.getByRole("status", { name: "Foto 2 de 2" })).toBeVisible();
 
-    await card.getByRole("button", { name: productName, exact: true }).click();
+    await card.getByRole("link", { name: productName, exact: true }).click();
     const details = page.getByRole("dialog", { name: productName });
 
     await expect(details).toBeVisible();

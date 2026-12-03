@@ -176,6 +176,17 @@ export async function listProductsByIds(
   ).map(toProductDTO);
 }
 
+export async function findPublishedProduct(
+  context: StoreContext,
+  id: string
+): Promise<ProductDTO | null> {
+  if (!z.string().uuid().safeParse(id).success) return null;
+
+  const [product] = await listProductsByIds(context, [id], { publishedOnly: true });
+
+  return product ?? null;
+}
+
 export function listCategories(context: StoreContext): Promise<CategoryDTO[]> {
   return catalogRepository.categories(context);
 }
