@@ -4,6 +4,7 @@ import { Geist_Mono, Inter, Montserrat } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { BRAND_DESCRIPTION, BRAND_NAME, HOME_TITLE } from "@/lib/brand";
 import { getEnv } from "@/lib/server/env";
 import { cn } from "@/lib/utils";
 import { AnalyticsConsent } from "@/modules/observability/components/analytics-consent";
@@ -17,24 +18,26 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 });
 
-const SITE_NAME = "tua vitrine";
-const SITE_DESCRIPTION =
-  "Sua loja online, simples e do seu jeito. Catálogo de produtos e atendimento pelo WhatsApp.";
-
 export function generateMetadata(): Metadata {
   return {
     metadataBase: new URL(getEnv().APP_URL),
-    applicationName: SITE_NAME,
-    title: SITE_NAME,
-    description: SITE_DESCRIPTION,
+    applicationName: BRAND_NAME,
+    title: { default: BRAND_NAME, template: `%s | ${BRAND_NAME}` },
+    description: BRAND_DESCRIPTION,
     openGraph: {
       type: "website",
       locale: "pt_BR",
-      siteName: SITE_NAME,
-      title: SITE_NAME,
-      description: SITE_DESCRIPTION,
+      siteName: BRAND_NAME,
+      title: HOME_TITLE,
+      description: BRAND_DESCRIPTION,
+      images: [{ url: "/og", width: 1200, height: 630, alt: HOME_TITLE }],
     },
-    twitter: { card: "summary", title: SITE_NAME, description: SITE_DESCRIPTION },
+    twitter: {
+      card: "summary_large_image",
+      title: HOME_TITLE,
+      description: BRAND_DESCRIPTION,
+      images: ["/og"],
+    },
   };
 }
 

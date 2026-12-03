@@ -17,6 +17,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { HOME_TITLE } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { LandingAnalytics } from "@/modules/observability/components/landing-analytics";
 
@@ -98,6 +99,7 @@ const steps = [
 ];
 
 export const metadata: Metadata = {
+  title: { absolute: HOME_TITLE },
   alternates: { canonical: "/" },
 };
 
@@ -152,14 +154,14 @@ export default function Home() {
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-brand-sage/20 bg-white/65 px-3 py-1.5 text-xs font-medium text-brand-ink-green shadow-sm">
                 <Sparkles size={14} />
-                14 dias grátis para colocar sua loja no ar
+                Comece grátis, sem cartão
               </span>
               <h1 className="mt-7 font-heading text-4xl font-semibold leading-[1.08] tracking-[-0.045em] sm:text-5xl lg:text-6xl">
                 Seus produtos online. Pedidos pelo WhatsApp.
               </h1>
               <p className="mt-6 max-w-xl text-base leading-7 text-brand-copy sm:text-lg sm:leading-8">
-                Crie uma vitrine bonita, compartilhe seus produtos e transforme interesse em
-                conversa pelo WhatsApp.
+                Monte o catálogo digital da sua loja, compartilhe o link e receba os pedidos
+                organizados direto no WhatsApp.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Button asChild size="lg" className="h-12 bg-brand-forest px-6 hover:bg-primary">
@@ -415,9 +417,7 @@ export default function Home() {
             <h2 className="max-w-2xl font-heading text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
               Sua próxima venda pode começar com um link.
             </h2>
-            <p className="mt-4 text-brand-copy">
-              Crie sua vitrine hoje e experimente grátis por 14 dias.
-            </p>
+            <p className="mt-4 text-brand-copy">Crie sua vitrine hoje, grátis e sem cartão.</p>
             <Button asChild size="lg" className="mt-7 h-12 bg-brand-forest px-7 hover:bg-primary">
               <Link
                 href="/cadastro"

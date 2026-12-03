@@ -10,7 +10,17 @@ test("mantém a marca acessível no cabeçalho e na autenticação, inclusive no
   await expect(brand.getByRole("img", { name: "tua vitrine" })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(brand).toBeFocused();
-  await expect(page).toHaveTitle("tua vitrine");
+  await expect(page).toHaveTitle("Tua Vitrine | Catálogo online com pedidos pelo WhatsApp");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /^https?:\/\/[^/]+\/?$/
+  );
+
+  const ogImage = await page.locator('meta[property="og:image"]').getAttribute("content");
+  const ogResponse = await page.request.get(new URL(ogImage ?? "/og").pathname);
+
+  expect(ogResponse.ok()).toBe(true);
+  expect(ogResponse.headers()["content-type"]).toContain("image/png");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth)
   );

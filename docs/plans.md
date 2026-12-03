@@ -11,7 +11,7 @@ Uma conta autenticada possui uma loja, uma vitrine pública e uma assinatura. O 
 | Personalização | logo | logo e cores | completa e campanha |
 | Marca Tua Vitrine | sim | não | não |
 
-O primeiro produto ativa a loja e inicia 14 dias de Profissional sem cartão. Ao terminar o trial ou perder uma assinatura ativa, nenhum dado é apagado. Quando o catálogo excede o novo limite, o lojista escolhe quais produtos permanecem publicados; os demais ficam salvos como rascunho.
+O primeiro produto ativa a loja. Quando o cadastro começa por um plano pago, a ativação também inicia 14 dias de Profissional sem cartão; a entrada pelo Free não inicia o trial. Ao terminar o trial ou perder uma assinatura ativa, nenhum dado é apagado. Quando o catálogo excede o novo limite, o lojista escolhe quais produtos permanecem publicados; os demais ficam salvos como rascunho.
 
 O campo available indica se um produto publicado pode ser comprado. O campo published indica se aparece na vitrine e consome uma vaga do plano. Toda regra de permissão é validada no servidor.
 
