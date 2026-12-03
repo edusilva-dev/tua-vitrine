@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { ProductForm } from "@/modules/catalog/components/product-manager";
 import { analytics } from "@/modules/observability/client/analytics";
 import { OptionSelect } from "@/modules/stores/components/option-select";
+import { PostalCodeField } from "@/modules/stores/components/postal-code-field";
+import { TextField } from "@/modules/stores/components/text-field";
 import {
   normalizeSlug,
   type StoreDTO,
@@ -22,7 +24,7 @@ import {
   whatsappSchema,
 } from "@/modules/stores/contracts";
 import { formatWhatsapp } from "@/modules/stores/phone";
-import { brazilianStates, storeSegments } from "@/modules/stores/profile";
+import { brazilianStates, formatPostalCode, storeSegments } from "@/modules/stores/profile";
 
 export function OnboardingFlow({
   store,
@@ -45,6 +47,7 @@ export function OnboardingFlow({
       name: newStore ? "" : (store?.name ?? ""),
       slug: newStore ? "" : (store?.slug ?? ""),
       city: newStore ? "" : (store?.city ?? ""),
+      postalCode: newStore ? "" : formatPostalCode(store?.postalCode ?? ""),
       ...(!newStore && store?.segment ? { segment: store.segment } : {}),
       ...(!newStore && store?.state ? { state: store.state } : {}),
     },
@@ -221,27 +224,38 @@ export function OnboardingFlow({
                 />
               )}
             />
+            <Controller
+              control={identity.control}
+              name="postalCode"
+              render={({ field, fieldState }) => (
+                <PostalCodeField
+                  id="store-postal-code"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onFound={({ city, state }) => {
+                    const options = {
+                      shouldDirty: true,
+                      shouldValidate: identity.formState.isSubmitted,
+                    };
+
+                    identity.setValue("city", city, options);
+                    identity.setValue("state", state, options);
+                  }}
+                  ref={field.ref}
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
             <div>
               <div className="grid gap-5 sm:grid-cols-2">
-                <div className="min-w-0">
-                  <Label htmlFor="store-city">Cidade</Label>
-                  <Input
-                    id="store-city"
-                    className="mt-2"
-                    placeholder="Ex.: Campinas"
-                    maxLength={80}
-                    aria-invalid={Boolean(identity.formState.errors.city)}
-                    aria-describedby={
-                      identity.formState.errors.city ? "store-city-error" : undefined
-                    }
-                    {...identity.register("city")}
-                  />
-                  {identity.formState.errors.city ? (
-                    <p id="store-city-error" className="field-error">
-                      {identity.formState.errors.city.message}
-                    </p>
-                  ) : null}
-                </div>
+                <TextField
+                  id="store-city"
+                  label="Cidade"
+                  placeholder="Ex.: Campinas"
+                  maxLength={80}
+                  error={identity.formState.errors.city?.message}
+                  {...identity.register("city")}
+                />
                 <Controller
                   control={identity.control}
                   name="state"
@@ -260,8 +274,9 @@ export function OnboardingFlow({
                 />
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                A cidade e o estado aparecem na sua vitrine. O endereço completo é opcional e fica
-                para depois.
+                A cidade e o estado aparecem na sua vitrine. Sua loja também vai participar do
+                catálogo de lojas que estamos preparando. Se preferir ficar de fora, é só mudar em
+                Minha vitrine.
               </p>
             </div>
             <Button type="submit" className="w-full" disabled={identity.formState.isSubmitting}>

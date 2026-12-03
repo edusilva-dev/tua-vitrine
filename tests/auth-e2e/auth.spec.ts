@@ -198,6 +198,7 @@ test("conta verificada, isolamento por sessão e recuperação com revogação",
   const anonymous = await browser.newContext({ baseURL: origin });
 
   expect((await anonymous.request.get("/api/admin/products")).status()).toBe(401);
+  expect((await anonymous.request.get("/api/admin/cep/13015000")).status()).toBe(401);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/entrar\?callbackURL=%2Fadmin$/);
   await page.goto("/cadastro");

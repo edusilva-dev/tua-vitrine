@@ -1,10 +1,11 @@
 import { AtSign, Clock, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { StoreDTO } from "@/modules/stores/contracts";
-import { mapsLink, storeRegion } from "@/modules/stores/profile";
+import { mapsLink, storeRegion, storeStreet } from "@/modules/stores/profile";
 
 export function StoreLocation({ store }: { store: StoreDTO }) {
   const region = storeRegion(store);
+  const street = storeStreet(store);
 
   if (!region && !store.businessHours && !store.instagram) return null;
 
@@ -25,7 +26,7 @@ export function StoreLocation({ store }: { store: StoreDTO }) {
           <li className="flex min-w-0 items-start gap-3">
             <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
             <address className="min-w-0 not-italic [overflow-wrap:anywhere]">
-              {store.addressLine ? <span className="block">{store.addressLine}</span> : null}
+              {street ? <span className="block">{street}</span> : null}
               {region}
             </address>
           </li>
@@ -55,7 +56,7 @@ export function StoreLocation({ store }: { store: StoreDTO }) {
           </li>
         ) : null}
       </ul>
-      {store.addressLine ? (
+      {street ? (
         <Button variant="outline" className="mt-6" asChild>
           <a href={mapsLink(store)} target="_blank" rel="noreferrer">
             <MapPin />

@@ -55,7 +55,10 @@ export type StoreProfile = {
   state: BrazilianState | null;
   city: string;
   neighborhood: string;
+  postalCode: string;
   addressLine: string;
+  addressNumber: string;
+  addressComplement: string;
   showFullAddress: boolean;
   businessHours: string;
   instagram: string;
@@ -71,8 +74,16 @@ export function normalizeInstagram(value: string) {
     .toLowerCase();
 }
 
+export function formatPostalCode(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+
+  return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+}
+
 export function withPublicAddress<T extends StoreProfile>(store: T): T {
-  return store.showFullAddress ? store : { ...store, addressLine: "" };
+  if (store.showFullAddress) return store;
+
+  return { ...store, postalCode: "", addressLine: "", addressNumber: "", addressComplement: "" };
 }
 
 export function storeRegion(store: StoreProfile) {
@@ -81,8 +92,25 @@ export function storeRegion(store: StoreProfile) {
   return [store.neighborhood, city].filter(Boolean).join(", ");
 }
 
+export function storeStreet(store: StoreProfile) {
+  if (!store.addressLine) return "";
+
+  return [store.addressLine, store.addressNumber, store.addressComplement]
+    .filter(Boolean)
+    .join(", ");
+}
+
+// Complemento e "s/n" ficam fora da busca: com eles o Google Maps deixa de localizar o número.
 export function mapsLink(store: StoreProfile) {
-  const query = [store.addressLine, storeRegion(store)].filter(Boolean).join(", ");
+  const number = /\d/.test(store.addressNumber) ? store.addressNumber : "";
+  const street = [store.addressLine, number].filter(Boolean).join(", ");
+  const query = [
+    [street, storeRegion(store)].filter(Boolean).join(" - "),
+    formatPostalCode(store.postalCode),
+    "Brasil",
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }

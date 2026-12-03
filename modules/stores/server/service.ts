@@ -72,7 +72,10 @@ export async function toStoreDTO(store: Store): Promise<StoreDTO> {
     state: brazilianStateSchema.nullable().catch(null).parse(store.state),
     city: store.city,
     neighborhood: store.neighborhood,
+    postalCode: store.postalCode,
     addressLine: store.addressLine,
+    addressNumber: store.addressNumber,
+    addressComplement: store.addressComplement,
     showFullAddress: store.showFullAddress,
     businessHours: store.businessHours,
     instagram: store.instagram,
@@ -168,7 +171,12 @@ export async function saveIdentity(
         return toStoreDTO(
           await db.store.update({
             where: { id: existing.id },
-            data: { segment: values.segment, state: values.state, city: values.city },
+            data: {
+              segment: values.segment,
+              state: values.state,
+              city: values.city,
+              postalCode: values.postalCode,
+            },
           })
         );
     }

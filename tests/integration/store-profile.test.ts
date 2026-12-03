@@ -20,7 +20,9 @@ const settings = {
   logoAssetId: null,
   customization: { version: 1, tagline: "" },
   neighborhood: "Centro",
-  addressLine: "Rua das Flores, 120",
+  postalCode: "13015-000",
+  addressLine: "Rua das Flores",
+  addressNumber: "120",
   businessHours: "Seg. a sex., das 9h às 18h",
   instagram: "@LojaComPerfil",
 };
@@ -39,6 +41,13 @@ afterAll(async () => {
   await db.store.deleteMany({ where: { id: { in: [storeId, otherStoreId].filter(Boolean) } } });
 });
 
+test("loja nova começa no catálogo e com endereço visível", async () => {
+  expect(await db.store.findUniqueOrThrow({ where: { id: otherStoreId } })).toMatchObject({
+    showFullAddress: true,
+    directoryOptIn: true,
+  });
+});
+
 test("salva o perfil no Free sem alterar outra loja", async () => {
   const saved = await saveSettings({ storeId }, settings);
 
@@ -46,7 +55,9 @@ test("salva o perfil no Free sem alterar outra loja", async () => {
     segment: "gifts",
     city: "Campinas",
     state: "SP",
-    addressLine: "Rua das Flores, 120",
+    postalCode: "13015000",
+    addressLine: "Rua das Flores",
+    addressNumber: "120",
     instagram: "lojacomperfil",
     directoryOptIn: false,
   });
@@ -59,8 +70,16 @@ test("salva o perfil no Free sem alterar outra loja", async () => {
 
 test("a vitrine pública só recebe rua e número com autorização", async () => {
   await saveSettings({ storeId }, settings);
-  expect(await getStoreBySlug(slug)).toMatchObject({ addressLine: "", neighborhood: "Centro" });
+  expect(await getStoreBySlug(slug)).toMatchObject({
+    postalCode: "",
+    addressLine: "",
+    addressNumber: "",
+    neighborhood: "Centro",
+  });
 
   await saveSettings({ storeId }, { ...settings, showFullAddress: true });
-  expect(await getStoreBySlug(slug)).toMatchObject({ addressLine: "Rua das Flores, 120" });
+  expect(await getStoreBySlug(slug)).toMatchObject({
+    addressLine: "Rua das Flores",
+    addressNumber: "120",
+  });
 });

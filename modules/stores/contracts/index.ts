@@ -43,6 +43,11 @@ export const brazilianStateSchema = z.enum(
   "Escolha o estado."
 );
 
+const postalCodeSchema = z
+  .string()
+  .transform((value) => value.replace(/\D/g, ""))
+  .pipe(z.string().regex(/^(\d{8})?$/, "Informe os 8 números do CEP."));
+
 const citySchema = z.string().trim().max(80, "Use no máximo 80 caracteres.");
 
 export function normalizeSlug(value: string) {
@@ -59,6 +64,7 @@ export const storeIdentitySchema = z.object({
   segment: storeSegmentSchema,
   state: brazilianStateSchema,
   city: citySchema.min(2, "Informe a cidade."),
+  postalCode: postalCodeSchema,
   slug: z
     .string()
     .transform(normalizeSlug)
@@ -104,7 +110,14 @@ export const storeSettingsSchema = z
     state: brazilianStateSchema.nullable(),
     city: citySchema,
     neighborhood: z.string().trim().max(80, "Use no máximo 80 caracteres."),
+    postalCode: postalCodeSchema,
     addressLine: z.string().trim().max(160, "Use no máximo 160 caracteres."),
+    addressNumber: z
+      .string()
+      .trim()
+      .max(20, "Use no máximo 20 caracteres.")
+      .transform((value) => value.replace(/^n[º°o.]*\s*(?=\d)/i, "")),
+    addressComplement: z.string().trim().max(80, "Use no máximo 80 caracteres."),
     showFullAddress: z.boolean(),
     businessHours: z.string().trim().max(160, "Use no máximo 160 caracteres."),
     instagram: z
@@ -116,8 +129,7 @@ export const storeSettingsSchema = z
     directoryOptIn: z.boolean(),
   })
   .superRefine((values, context) => {
-    const needsLocation =
-      values.directoryOptIn || Boolean(values.neighborhood || values.addressLine);
+    const needsLocation = Boolean(values.neighborhood || values.addressLine);
 
     if (!values.city && (needsLocation || values.state))
       context.addIssue({ code: "custom", path: ["city"], message: "Informe a cidade." });
@@ -125,18 +137,14 @@ export const storeSettingsSchema = z
     if (!values.state && (needsLocation || values.city))
       context.addIssue({ code: "custom", path: ["state"], message: "Escolha o estado." });
 
-    if (!values.segment && values.directoryOptIn)
-      context.addIssue({
-        code: "custom",
-        path: ["segment"],
-        message: "Escolha o que sua loja vende.",
-      });
+    if (!values.addressLine && (values.addressNumber || values.addressComplement))
+      context.addIssue({ code: "custom", path: ["addressLine"], message: "Informe a rua." });
 
-    if (!values.addressLine && values.showFullAddress)
+    if (values.addressLine && !values.addressNumber)
       context.addIssue({
         code: "custom",
-        path: ["addressLine"],
-        message: "Informe o endereço para mostrá-lo na vitrine.",
+        path: ["addressNumber"],
+        message: "Informe o número ou s/n.",
       });
   });
 
@@ -159,3 +167,10 @@ export type StoreDTO = StoreProfile & {
 export type StoreSettingsInput = z.infer<typeof storeSettingsSchema>;
 
 export type StoreIdentityInput = z.infer<typeof storeIdentitySchema>;
+
+export type PostalAddressDTO = {
+  addressLine: string;
+  neighborhood: string;
+  city: string;
+  state: BrazilianState;
+};

@@ -13,7 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,10 @@ import {
   storeSettingsSchema,
 } from "@/modules/stores/contracts";
 import { formatWhatsapp } from "@/modules/stores/phone";
+import { formatPostalCode, storeSegments } from "@/modules/stores/profile";
+import { OptionSelect } from "./option-select";
 import { StoreProfileSection } from "./store-profile-section";
+import { TextField } from "./text-field";
 
 function TemplatePreview({ template }: { template: "grid" | "list" }) {
   if (template === "grid") {
@@ -156,7 +159,10 @@ export function StoreSettings({
       state: store.state,
       city: store.city,
       neighborhood: store.neighborhood,
+      postalCode: formatPostalCode(store.postalCode),
       addressLine: store.addressLine,
+      addressNumber: store.addressNumber,
+      addressComplement: store.addressComplement,
       showFullAddress: store.showFullAddress,
       businessHours: store.businessHours,
       instagram: store.instagram,
@@ -322,6 +328,22 @@ export function StoreSettings({
                   <p className="field-error">Informe o nome da loja.</p>
                 )}
               </div>
+              <Controller
+                control={form.control}
+                name="segment"
+                render={({ field, fieldState }) => (
+                  <OptionSelect
+                    id="settings-segment"
+                    label="O que sua loja vende"
+                    placeholder="Escolha uma opção"
+                    options={storeSegments}
+                    value={field.value}
+                    onChange={field.onChange}
+                    ref={field.ref}
+                    error={fieldState.error?.message}
+                  />
+                )}
+              />
               <div>
                 <Label htmlFor="settings-tagline">Uma frase sobre sua marca</Label>
                 <Textarea
@@ -358,6 +380,14 @@ export function StoreSettings({
                   <p className="field-error">{form.formState.errors.whatsapp.message}</p>
                 )}
               </div>
+              <TextField
+                id="settings-instagram"
+                label="Instagram (opcional)"
+                placeholder="@sualoja"
+                maxLength={120}
+                error={form.formState.errors.instagram?.message}
+                {...form.register("instagram")}
+              />
             </div>
           </section>
           <StoreProfileSection form={form} />

@@ -52,10 +52,13 @@ model Store {
  city String @default("")
  neighborhood String @default("")
  addressLine String @default("")
- showFullAddress Boolean @default(false)
+ postalCode String @default("")
+ addressNumber String @default("")
+ addressComplement String @default("")
+ showFullAddress Boolean @default(true)
  businessHours String @default("")
  instagram String @default("")
- directoryOptIn Boolean @default(false)
+ directoryOptIn Boolean @default(true)
  onboardingCompletedAt DateTime?
  signupPlan BillingPlan @default(FREE)
  trialStartedAt DateTime?
