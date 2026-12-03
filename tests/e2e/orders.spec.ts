@@ -1,0 +1,166 @@
+import { expect, type Page, test } from "@playwright/test";
+import { fixtures, testDatabase } from "../setup/e2e-fixtures";
+
+const origin = "http://localhost:3100";
+
+async function addCookieToCart(page: Page, path = `/${fixtures.firstSlug}`) {
+  await page.goto(path);
+  await page.getByRole("button", { name: "Ver Cookie com chocolate", exact: true }).click();
+  await page.getByRole("combobox", { name: "Escolha uma opção" }).click();
+  await page.getByRole("option", { name: /Dupla/ }).click();
+  await page.getByRole("button", { name: "Adicionar ao carrinho" }).click();
+  await page.getByRole("button", { name: /Abrir carrinho, 1 itens/ }).click();
+}
+
+async function sendCart(page: Page) {
+  const whatsapp = page.waitForRequest(/^https:\/\/wa\.me\//);
+
+  await page.getByRole("button", { name: "Enviar pedido pelo WhatsApp" }).click();
+
+  return new URL((await whatsapp).url()).searchParams.get("text") ?? "";
+}
+
+async function expectNoOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => window.innerWidth)
+  );
+}
+
+test.describe("pedidos", () => {
+  const db = testDatabase();
+  const where = { storeId: fixtures.firstStore };
+
+  test.beforeEach(async ({ context }) => {
+    await context.addCookies([
+      {
+        name: "tv-local-store",
+        value: fixtures.firstStore,
+        url: origin,
+        httpOnly: true,
+        sameSite: "Strict",
+      },
+    ]);
+    await context.route("https://wa.me/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<p>WhatsApp</p>" })
+    );
+  });
+
+  test.afterEach(async () => {
+    await db.order.deleteMany({ where });
+    await db.storeSubscription.deleteMany({ where });
+    await db.store.update({ where: { id: fixtures.firstStore }, data: { lastOrderNumber: 1000 } });
+  });
+
+  test.afterAll(() => db.$disconnect());
+
+  test("carrinho vira pedido e o lojista acompanha a venda no Profissional", async ({
+    page,
+  }, testInfo) => {
+    const clicks = await db.metricEvent.count({ where: { ...where, type: "WHATSAPP_CLICK" } });
+
+    await addCookieToCart(page);
+    await expect(page.getByRole("button", { name: "Enviar pedido pelo WhatsApp" })).toBeEnabled();
+    await page.screenshot({ path: testInfo.outputPath("carrinho.png") });
+
+    expect(await sendCart(page)).toContain("Pedido #1001\n\nOlá, Café de teste!");
+    await expect
+      .poll(() => db.metricEvent.count({ where: { ...where, type: "WHATSAPP_CLICK" } }))
+      .toBe(clicks + 1);
+
+    await page.goto("/admin/orders");
+    await expect(
+      page.getByRole("heading", { name: "Sua vitrine recebeu 1 pedido este mês." })
+    ).toBeVisible();
+    await expect(page.getByText("#1001")).toHaveCount(0);
+    await expectNoOverflow(page);
+    await page.screenshot({ path: testInfo.outputPath("bloqueado.png"), fullPage: true });
+
+    await db.storeSubscription.create({
+      data: {
+        ...where,
+        stripeCustomerId: "cus_e2e_orders",
+        plan: "PROFESSIONAL",
+        status: "ACTIVE",
+      },
+    });
+    await page.reload();
+    await expectNoOverflow(page);
+    await page.screenshot({ path: testInfo.outputPath("lista.png"), fullPage: true });
+
+    await page.getByRole("button", { name: /#1001/ }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Pedido #1001" });
+
+    await expect(dialog.getByText("1x Cookie com chocolate · Dupla")).toBeVisible();
+    await dialog.getByLabel("Valor final").fill("2050");
+    await dialog.getByLabel("Anotação (opcional)").fill("Entrega na sexta");
+    await page.screenshot({ path: testInfo.outputPath("detalhe.png") });
+    await dialog.getByRole("button", { name: "Confirmar venda" }).click();
+    await expect(dialog).toBeHidden();
+
+    const summary = page.getByRole("region", { name: "Resumo do mês" });
+
+    await expect(summary).toContainText("20,50");
+    await expect(page.getByRole("button", { name: /#1001.*Confirmado/ })).toBeVisible();
+    await page.getByRole("link", { name: "Novos", exact: true }).click();
+    await expect(page.getByText("Nenhum pedido encontrado")).toBeVisible();
+    await page.getByLabel("Número do pedido").fill("#1001");
+    await page.getByRole("button", { name: "Buscar pedido" }).click();
+    await page.getByRole("button", { name: /#1001/ }).press("Enter");
+    await expect(dialog.getByLabel("Anotação (opcional)")).toHaveValue("Entrega na sexta");
+    await dialog.getByRole("button", { name: "Marcar como concluído" }).click();
+    await expect(page.getByRole("button", { name: /#1001.*Concluído/ })).toBeVisible();
+  });
+
+  test("falha no registro não impede a conversa", async ({ page }) => {
+    await page.route("**/api/stores/*/orders", (route) =>
+      route.fulfill({ status: 500, json: { error: { code: "INTERNAL", message: "Erro" } } })
+    );
+    await addCookieToCart(page);
+
+    const message = await sendCart(page);
+
+    expect(message.startsWith("Olá, Café de teste!")).toBe(true);
+    expect(message).not.toContain("Pedido #");
+    expect(await db.order.count({ where })).toBe(0);
+  });
+
+  test("preview abre o WhatsApp sem criar pedido", async ({ page }) => {
+    const before = await db.metricEvent.count({ where });
+
+    await addCookieToCart(page, "/admin/preview");
+
+    expect(await sendCart(page)).not.toContain("Pedido #");
+    expect(await db.order.count({ where })).toBe(0);
+    expect(await db.metricEvent.count({ where })).toBe(before);
+  });
+
+  test("cancela de uma vez os pedidos sem resposta", async ({ page }) => {
+    await db.storeSubscription.create({
+      data: {
+        ...where,
+        stripeCustomerId: "cus_e2e_orders",
+        plan: "PROFESSIONAL",
+        status: "ACTIVE",
+      },
+    });
+    await db.order.create({
+      data: {
+        ...where,
+        number: 1001,
+        contentHash: "antigo",
+        subtotalCents: 1800,
+        createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+      },
+    });
+    await page.goto("/admin/orders");
+    await expect(page.getByRole("button", { name: /#1001.*Sem resposta/ })).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar os sem resposta" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Cancelar pedidos", exact: true })
+      .click();
+    await expect(page.getByRole("button", { name: /#1001.*Cancelado/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cancelar os sem resposta" })).toHaveCount(0);
+  });
+});

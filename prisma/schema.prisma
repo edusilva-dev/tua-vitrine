@@ -80,6 +80,8 @@ model Store {
  adminAuditEvents AdminAuditEvent[]
  stripeWebhookEvents StripeWebhookEvent[]
  manualPlanGrant ManualPlanGrant?
+ lastOrderNumber Int @default(1000)
+ orders Order[]
 }
 model StoreSubscription {
  id String @id @default(uuid()) @db.Uuid
@@ -141,6 +143,7 @@ model Product {
  likes ProductLike[]
  events MetricEvent[]
  campaignSelections PromotionCampaignProduct[]
+ orderItems OrderItem[]
  @@unique([storeId,id])
  @@index([storeId,archivedAt,createdAt])
 }
@@ -190,6 +193,7 @@ model AnonymousSession {
  events MetricEvent[]
  likes ProductLike[]
  feedbacks Feedback[]
+ orders Order[]
 }
 model MetricEvent {
  id String @id @default(uuid()) @db.Uuid
@@ -487,4 +491,47 @@ model Feedback {
  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
  @@index([storeId, source, createdAt])
  @@index([userId, createdAt])
+}
+
+enum OrderStatus {
+ NEW
+ CONFIRMED
+ COMPLETED
+ CANCELED
+}
+
+model Order {
+ id String @id @default(uuid()) @db.Uuid
+ storeId String @db.Uuid
+ sessionId String? @db.Uuid
+ number Int
+ status OrderStatus @default(NEW)
+ contentHash String
+ subtotalCents Int
+ finalCents Int?
+ note String @default("")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+ session AnonymousSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+ items OrderItem[]
+ @@unique([storeId, id])
+ @@unique([storeId, number])
+ @@index([storeId, status, createdAt])
+ @@index([storeId, createdAt])
+}
+
+model OrderItem {
+ id String @id @default(uuid()) @db.Uuid
+ storeId String @db.Uuid
+ orderId String @db.Uuid
+ productId String @db.Uuid
+ label String
+ unitPriceCents Int
+ quantity Int
+ position Int
+ order Order @relation(fields: [storeId, orderId], references: [storeId, id], onDelete: Cascade)
+ product Product @relation(fields: [storeId, productId], references: [storeId, id], onDelete: Cascade)
+ @@unique([orderId, position])
+ @@index([storeId, productId])
 }

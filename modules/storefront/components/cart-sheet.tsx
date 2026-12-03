@@ -11,12 +11,53 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { ApiError, api } from "@/lib/client/http";
 import { money } from "@/lib/format";
 import type { ProductDTO } from "@/modules/catalog/contracts";
 import type { StoreDTO } from "@/modules/stores/contracts";
-import { type CartLine, lineKey, resolveCart } from "../selection";
+import { type CartLine, lineKey, type ResolvedLine, resolveCart } from "../selection";
 import { cartMessage, whatsappLink } from "../whatsapp";
 import { ProductImage } from "./product-image";
+
+const ORDER_TIMEOUT_MILLISECONDS = 4000;
+
+async function loadProducts(slug: string, ids: string, signal?: AbortSignal) {
+  const response = await fetch(`/api/stores/${slug}/products?ids=${ids}`, {
+    cache: "no-store",
+    ...(signal ? { signal } : {}),
+  });
+
+  if (!response.ok) throw new Error("Não foi possível conferir os produtos. Tente novamente.");
+
+  const body: { data: ProductDTO[] } = await response.json();
+
+  return body.data;
+}
+
+// O registro nunca impede a conversa: sem resposta, a mensagem segue sem número.
+async function registerOrder(slug: string, lines: ResolvedLine[]) {
+  try {
+    const order = await api<{ number: number }>(`/api/stores/${slug}/orders`, {
+      method: "POST",
+      signal: AbortSignal.timeout(ORDER_TIMEOUT_MILLISECONDS),
+      body: JSON.stringify({
+        items: lines.map(({ productId, variantId, quantity }) => ({
+          productId,
+          variantId,
+          quantity,
+        })),
+        expectedSubtotalCents: lines.reduce(
+          (sum, line) => sum + line.priceCents * line.quantity,
+          0
+        ),
+      }),
+    });
+
+    return { changed: false, number: order.number };
+  } catch (error) {
+    return { changed: error instanceof ApiError && error.status === 409, number: undefined };
+  }
+}
 
 export function CartSheet({
   open,
@@ -24,6 +65,7 @@ export function CartSheet({
   cart,
   setCart,
   store,
+  preview,
   onWhatsapp,
 }: {
   open: boolean;
@@ -31,6 +73,7 @@ export function CartSheet({
   cart: CartLine[];
   setCart: (cart: CartLine[]) => void;
   store: StoreDTO;
+  preview: boolean;
   onWhatsapp: (cartSize: number) => void;
 }) {
   const [products, setProducts] = useState<ProductDTO[]>([]);
@@ -62,18 +105,7 @@ export function CartSheet({
           return;
         }
 
-        const response = await fetch(`/api/stores/${store.slug}/products?ids=${ids}`, {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-
-        if (!response.ok) {
-          throw new Error("catalog");
-        }
-
-        const body = await response.json();
-
-        setProducts(body.data);
+        setProducts(await loadProducts(store.slug, ids, controller.signal));
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       } finally {
@@ -98,16 +130,10 @@ export function CartSheet({
     setSending(true);
 
     try {
-      const response = await fetch(`/api/stores/${store.slug}/products?ids=${ids}`, {
-        cache: "no-store",
-      });
+      const freshProducts = await loadProducts(store.slug, ids);
+      const fresh = resolveCart(cart, freshProducts);
 
-      if (!response.ok) throw new Error("Não foi possível conferir os produtos. Tente novamente.");
-
-      const body = await response.json();
-      const fresh = resolveCart(cart, body.data as ProductDTO[]);
-
-      setProducts(body.data);
+      setProducts(freshProducts);
 
       if (fresh.some((line) => !line.available)) {
         toast.error("Remova ou ajuste os itens indisponíveis antes de continuar.");
@@ -126,8 +152,19 @@ export function CartSheet({
         return;
       }
 
+      const order = preview ? null : await registerOrder(store.slug, fresh);
+
+      if (order?.changed) {
+        setProducts(await loadProducts(store.slug, ids));
+        toast.info("Os produtos foram atualizados. Confira o carrinho e tente novamente.");
+
+        return;
+      }
+
       onWhatsapp(fresh.reduce((count, line) => count + line.quantity, 0));
-      window.location.assign(whatsappLink(store.whatsapp, cartMessage(store.name, fresh)));
+      window.location.assign(
+        whatsappLink(store.whatsapp, cartMessage(store.name, fresh, order?.number))
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível abrir o WhatsApp.");
     } finally {
@@ -261,7 +298,7 @@ export function CartSheet({
           </div>
           <p className="mb-5 text-xs leading-relaxed text-muted-foreground">
             Frete, pagamento e disponibilidade são confirmados com o vendedor. Os produtos não ficam
-            reservados.
+            reservados. A loja recebe um registro dos itens, sem seus dados pessoais.
           </p>
           <Button
             className="w-full"
@@ -277,7 +314,7 @@ export function CartSheet({
             onClick={send}
           >
             <MessageCircle />
-            {sending ? "Conferindo produtos…" : "Falar com vendedor"}
+            {sending ? "Preparando pedido…" : "Enviar pedido pelo WhatsApp"}
           </Button>
         </div>
       </SheetContent>

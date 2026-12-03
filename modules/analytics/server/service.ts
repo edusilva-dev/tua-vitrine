@@ -29,6 +29,7 @@ type TimelineRow = {
   key: string;
   impressions: number;
   productViews: number;
+  whatsappClicks: number;
 };
 
 function dateKey(value: Date): string {
@@ -97,6 +98,7 @@ function fillTimeline(period: MetricsPeriod, rows: TimelineRow[]): MetricsDTO["t
       label,
       impressions: value?.impressions ?? 0,
       productViews: value?.productViews ?? 0,
+      whatsappClicks: value?.whatsappClicks ?? 0,
     });
 
     if (period.interval === "DAY") cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -112,7 +114,8 @@ async function getTimeline(storeId: string, period: MetricsPeriod): Promise<Time
       SELECT
         to_char(date_trunc('day', "occurredAt"), 'YYYY-MM-DD') AS key,
         count(*) FILTER (WHERE type = 'STORE_VIEW')::int AS impressions,
-        count(*) FILTER (WHERE type = 'PRODUCT_VIEW')::int AS "productViews"
+        count(*) FILTER (WHERE type = 'PRODUCT_VIEW')::int AS "productViews",
+        count(*) FILTER (WHERE type = 'WHATSAPP_CLICK')::int AS "whatsappClicks"
       FROM "MetricEvent"
       WHERE "storeId" = ${storeId}::uuid
         AND "occurredAt" >= ${period.from}
@@ -126,7 +129,8 @@ async function getTimeline(storeId: string, period: MetricsPeriod): Promise<Time
     SELECT
       to_char(date_trunc('month', "occurredAt"), 'YYYY-MM') AS key,
       count(*) FILTER (WHERE type = 'STORE_VIEW')::int AS impressions,
-      count(*) FILTER (WHERE type = 'PRODUCT_VIEW')::int AS "productViews"
+      count(*) FILTER (WHERE type = 'PRODUCT_VIEW')::int AS "productViews",
+      count(*) FILTER (WHERE type = 'WHATSAPP_CLICK')::int AS "whatsappClicks"
     FROM "MetricEvent"
     WHERE "storeId" = ${storeId}::uuid
       AND "occurredAt" >= ${period.from}
@@ -213,12 +217,12 @@ export async function getMetrics(context: StoreContext, input: unknown = {}): Pr
   const period = resolveMetricsPeriod(entitlements, query);
   const eventPeriod = { occurredAt: { gte: period.from, lt: period.until } };
   const likePeriod = { createdAt: { gte: period.from, lt: period.until } };
-  const [impressions, totalLikes, productViews, productCount, viewed, liked, timelineRows] =
+  const [impressions, totalLikes, productViews, whatsappClicks, viewed, liked, timelineRows] =
     await Promise.all([
       db.metricEvent.count({ where: { storeId, type: "STORE_VIEW", ...eventPeriod } }),
       db.productLike.count({ where: { storeId, product: { archivedAt: null }, ...likePeriod } }),
       db.metricEvent.count({ where: { storeId, type: "PRODUCT_VIEW", ...eventPeriod } }),
-      db.product.count({ where: { storeId, archivedAt: null } }),
+      db.metricEvent.count({ where: { storeId, type: "WHATSAPP_CLICK", ...eventPeriod } }),
       db.metricEvent.groupBy({
         by: ["productId"],
         where: {
@@ -255,7 +259,7 @@ export async function getMetrics(context: StoreContext, input: unknown = {}): Pr
     impressions,
     totalLikes,
     productViews,
-    productCount,
+    whatsappClicks,
     mostViewed: viewed.flatMap((item) =>
       item.productId
         ? [

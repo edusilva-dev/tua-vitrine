@@ -33,11 +33,11 @@ export default async function PrivacyPage({
       <main className="mx-auto max-w-4xl px-5 py-12 sm:py-16">
         <p className="eyebrow">PRIVACIDADE E COOKIES</p>
         <h1 className="mt-3 max-w-2xl font-heading text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
-          Métricas claras, sob o seu controle
+          Seus dados, com clareza
         </h1>
         <p className="mt-5 max-w-2xl leading-7 text-brand-copy-subtle">
-          Esta página explica o uso de métricas de produto pela tua vitrine. Ela complementa os
-          demais avisos de privacidade aplicáveis à conta e à loja.
+          Esta página explica o uso de métricas e o registro de pedidos pela tua vitrine. Ela
+          complementa os demais avisos de privacidade aplicáveis à conta e à loja.
         </p>
 
         <div className="mt-12 space-y-10 text-sm leading-7 text-brand-copy">
@@ -54,6 +54,23 @@ export default async function PrivacyPage({
               PostHog não usa cookies nem armazenamento local ou de sessão para a medição e remove o
               endereço IP antes do enriquecimento. Perfis de pessoas e gravação de sessão ficam
               desativados nessas páginas públicas.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="font-heading text-xl font-semibold text-foreground">
+              Pedidos enviados pela vitrine
+            </h2>
+            <p className="mt-3">
+              Quando você envia o carrinho pelo WhatsApp, a tua vitrine registra para a loja os
+              itens, as quantidades, os valores, a data e um número de pedido. Um identificador
+              anônimo da visita evita registros repetidos. Não pedimos nem guardamos seu nome,
+              telefone ou endereço nesse registro, e não temos acesso à conversa no WhatsApp.
+            </p>
+            <p className="mt-3">
+              A loja pode marcar o andamento, informar o valor final e escrever uma anotação interna
+              no pedido. A conversa e os dados que você enviar nela são tratados diretamente pela
+              loja.
             </p>
           </section>
 
@@ -126,7 +143,7 @@ export default async function PrivacyPage({
 
           <section>
             <h2 className="font-heading text-xl font-semibold text-foreground">Atualizações</h2>
-            <p className="mt-3">Última atualização: 2 de dezembro de 2026.</p>
+            <p className="mt-3">Última atualização: 3 de dezembro de 2026.</p>
           </section>
         </div>
       </main>

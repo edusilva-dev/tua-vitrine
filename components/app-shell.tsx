@@ -11,6 +11,7 @@ import {
   Package,
   Paintbrush,
   ShieldCheck,
+  ShoppingBag,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -35,6 +36,7 @@ import type { StoreDTO } from "@/modules/stores/contracts";
 const links = [
   { href: "/admin", label: "Visão geral", icon: LayoutDashboard },
   { href: "/admin/products", label: "Meus produtos", icon: Package },
+  { href: "/admin/orders", label: "Pedidos", icon: ShoppingBag },
   { href: "/admin/metrics", label: "Estatísticas", icon: BarChart3 },
   { href: "/admin/promotions", label: "Campanhas", icon: Megaphone },
   { href: "/admin/billing", label: "Assinatura", icon: CreditCard },
@@ -42,16 +44,29 @@ const links = [
   { href: "/admin/support", label: "Suporte", icon: LifeBuoy },
 ];
 
+function NewOrdersCount({ count }: { count: number }) {
+  if (!count) return null;
+
+  return (
+    <span className="ml-auto rounded-full bg-brand-lime px-2 py-0.5 text-xs font-semibold text-brand-forest tabular-nums">
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> {count === 1 ? "pedido novo" : "pedidos novos"}</span>
+    </span>
+  );
+}
+
 export function AppShell({
   store,
   children,
   authenticated,
   platformAdmin,
+  newOrders,
 }: {
   store: StoreDTO;
   children: React.ReactNode;
   authenticated: boolean;
   platformAdmin: boolean;
+  newOrders: number;
 }) {
   const pathname = usePathname();
   const previousPathname = useRef(pathname);
@@ -95,7 +110,7 @@ export function AppShell({
           <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
         </div>
       ) : null}
-      <aside className="admin-sidebar hidden lg:fixed lg:inset-y-0 lg:block lg:w-64">
+      <aside className="admin-sidebar hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
         <Link
           href="/admin"
           className="flex items-center gap-3 px-6 py-8 text-2xl font-bold tracking-tight"
@@ -110,7 +125,10 @@ export function AppShell({
             {store.name}
           </div>
         </div>
-        <nav aria-label="Menu principal" className="flex flex-col gap-1 px-3 pb-4">
+        <nav
+          aria-label="Menu principal"
+          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-16"
+        >
           {links.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -132,10 +150,11 @@ export function AppShell({
                 <Icon size={19} aria-hidden="true" />
               )}
               {label}
+              {href === "/admin/orders" ? <NewOrdersCount count={newOrders} /> : null}
             </Link>
           ))}
         </nav>
-        <div className="hidden px-5 lg:absolute lg:bottom-8 lg:block lg:w-full">
+        <div className="hidden px-5 pb-8 [@media(min-height:820px)]:block">
           <div className="rounded-xl border border-white/10 bg-white/5 p-4">
             <p className="text-sm font-medium">Seu negócio, mais perto.</p>
             <p className="mt-2 text-xs leading-relaxed text-white/55">
@@ -231,6 +250,7 @@ export function AppShell({
                     <Icon size={19} aria-hidden="true" />
                   )}
                   {label}
+                  {href === "/admin/orders" ? <NewOrdersCount count={newOrders} /> : null}
                 </Link>
               ))}
             </nav>

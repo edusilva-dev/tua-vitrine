@@ -97,8 +97,11 @@ describe("entitlements", () => {
     expect(resolveEntitlements({ ...base, subscriptionStatus: "ACTIVE" }, now)).toMatchObject({
       plan: "ESSENTIAL",
       source: "SUBSCRIPTION",
-      productLimit: 50,
+      productLimit: 100,
       canImportProducts: true,
+      canCustomizeAppearance: true,
+      canManageOrders: false,
+      canUsePromotionCampaign: false,
     });
     expect(resolveEntitlements({ ...base, subscriptionStatus: "PAST_DUE" }, now)).toMatchObject({
       plan: "FREE",
@@ -123,7 +126,8 @@ describe("entitlements", () => {
       productLimit: 1000,
       needsProductSelection: true,
       metricsHistoryDays: null,
-      canUseFullCustomization: true,
+      canCustomizeAppearance: true,
+      canManageOrders: true,
     });
   });
 
@@ -162,7 +166,7 @@ describe("entitlements", () => {
         { ...base, manualGrantExpiresAt: new Date("2026-09-25T12:00:00.000Z") },
         now
       )
-    ).toMatchObject({ plan: "ESSENTIAL", source: "MANUAL_GRANT", productLimit: 50 });
+    ).toMatchObject({ plan: "ESSENTIAL", source: "MANUAL_GRANT", productLimit: 100 });
     expect(
       resolveEntitlements(
         { ...base, manualGrantExpiresAt: new Date("2026-09-23T12:00:00.000Z") },

@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { getOptionalAdminIdentity } from "@/lib/server/context";
 import { getEntitlements } from "@/modules/billing/server/entitlements";
 import { AnalyticsIdentity } from "@/modules/observability/components/analytics-identity";
+import { countNewOrders } from "@/modules/orders/server/service";
 import { resolvePlatformAdmin } from "@/modules/platform-admin/server/access";
 import { getCurrentStore } from "@/modules/stores/server/service";
 
@@ -21,6 +22,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   const store = await getCurrentStore();
   const entitlements = store ? await getEntitlements({ storeId: store.id }) : null;
+  const newOrders =
+    store && entitlements?.canManageOrders ? await countNewOrders({ storeId: store.id }) : 0;
 
   return (
     <>
@@ -40,7 +43,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         />
       ) : null}
       {store ? (
-        <AppShell store={store} authenticated={authenticated} platformAdmin={platformAdmin}>
+        <AppShell
+          store={store}
+          authenticated={authenticated}
+          platformAdmin={platformAdmin}
+          newOrders={newOrders}
+        >
           {children}
         </AppShell>
       ) : (

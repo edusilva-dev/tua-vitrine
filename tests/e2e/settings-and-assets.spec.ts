@@ -48,9 +48,9 @@ test("explica e permite comparar os modelos e a organização da vitrine", async
 
   await expect(gallery).toBeEnabled();
   await expect(list).toBeDisabled();
-  await expect(page.getByText("Plano Profissional", { exact: true })).toBeVisible();
+  await expect(page.getByText("Plano Essencial", { exact: true })).toBeVisible();
   await expect(
-    page.getByText("O modelo em lista faz parte da personalização completa do plano Profissional.")
+    page.getByText("Cor, frase e modelo em lista estão disponíveis a partir do plano Essencial.")
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Conhecer os planos" })).toHaveAttribute(
     "href",

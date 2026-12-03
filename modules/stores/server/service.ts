@@ -37,13 +37,13 @@ export function effectiveStoreAppearance(store: Store, entitlements: Entitlement
   const customization = customizationSchema.safeParse(store.customization);
 
   return {
-    primaryColor: entitlements.canCustomizeColors ? store.primaryColor : DEFAULT_PRIMARY_COLOR,
+    primaryColor: entitlements.canCustomizeAppearance ? store.primaryColor : DEFAULT_PRIMARY_COLOR,
     template:
-      entitlements.canUseFullCustomization && store.template === "list"
+      entitlements.canCustomizeAppearance && store.template === "list"
         ? ("list" as const)
         : ("grid" as const),
     customization:
-      entitlements.canUseFullCustomization && customization.success
+      entitlements.canCustomizeAppearance && customization.success
         ? customization.data
         : DEFAULT_CUSTOMIZATION,
   };
@@ -208,16 +208,12 @@ export async function saveWhatsapp(context: StoreContext, input: unknown): Promi
 }
 
 export async function saveSettings(context: StoreContext, input: unknown): Promise<StoreDTO> {
-  const values = storeSettingsSchema.parse(input);
+  const { primaryColor, template, customization, ...values } = storeSettingsSchema.parse(input);
   const entitlements = await getEntitlements(context);
-
+  // Sem permissão, a aparência salva fica guardada para quando o lojista voltar a um plano pago.
   const settings = {
     ...values,
-    primaryColor: entitlements.canCustomizeColors ? values.primaryColor : DEFAULT_PRIMARY_COLOR,
-    template: entitlements.canUseFullCustomization ? values.template : "grid",
-    customization: entitlements.canUseFullCustomization
-      ? values.customization
-      : DEFAULT_CUSTOMIZATION,
+    ...(entitlements.canCustomizeAppearance ? { primaryColor, template, customization } : {}),
   };
 
   if (

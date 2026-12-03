@@ -5,10 +5,11 @@ export function whatsappLink(phone: string, message: string) {
   return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
 }
 
-export function cartMessage(storeName: string, lines: ResolvedLine[]) {
+export function cartMessage(storeName: string, lines: ResolvedLine[], orderNumber?: number) {
   const subtotal = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
 
   return [
+    ...(orderNumber ? [`Pedido #${orderNumber}`, ""] : []),
     `Olá, ${storeName}! Tenho interesse nestes produtos:`,
     "",
     ...lines.map(

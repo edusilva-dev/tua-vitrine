@@ -350,7 +350,7 @@ export function StoreSettings({
                   id="settings-tagline"
                   className="mt-2"
                   placeholder="Feito com carinho, escolhido para você."
-                  disabled={!entitlements.canUseFullCustomization}
+                  disabled={!entitlements.canCustomizeAppearance}
                   maxLength={160}
                   {...form.register("customization.tagline")}
                 />
@@ -406,7 +406,7 @@ export function StoreSettings({
                   form.setValue("primaryColor", event.target.value, { shouldDirty: true })
                 }
                 className="size-11 shrink-0 cursor-pointer overflow-hidden rounded-full border-0 p-0 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0"
-                disabled={!entitlements.canCustomizeColors}
+                disabled={!entitlements.canCustomizeAppearance}
               />
               <Input
                 aria-label="Código hexadecimal da cor"
@@ -415,14 +415,9 @@ export function StoreSettings({
                   form.setValue("primaryColor", event.target.value, { shouldDirty: true })
                 }
                 className="max-w-36 font-mono"
-                disabled={!entitlements.canCustomizeColors}
+                disabled={!entitlements.canCustomizeAppearance}
               />
             </div>
-            {!entitlements.canCustomizeColors ? (
-              <p className="mt-2 text-xs text-muted-foreground">
-                Cores estão disponíveis a partir do plano Essencial.
-              </p>
-            ) : null}
             {form.formState.errors.primaryColor && (
               <p className="field-error">Use uma cor hexadecimal, como #245c60.</p>
             )}
@@ -439,19 +434,18 @@ export function StoreSettings({
                   description: "Mostra cada produto em uma linha, com foto e detalhes lado a lado.",
                 },
               ].map(({ value, title, description }) => {
-                const requiresProfessional =
-                  value === "list" && !entitlements.canUseFullCustomization;
+                const requiresUpgrade = value === "list" && !entitlements.canCustomizeAppearance;
 
                 return (
                   <button
                     key={value}
                     type="button"
-                    disabled={requiresProfessional}
+                    disabled={requiresUpgrade}
                     aria-pressed={template === value}
                     onClick={() => form.setValue("template", value, { shouldDirty: true })}
                     className={cn(
                       "flex min-w-0 flex-col rounded-xl border p-4 text-left transition-colors",
-                      requiresProfessional && "cursor-not-allowed opacity-65",
+                      requiresUpgrade && "cursor-not-allowed opacity-65",
                       template === value
                         ? "border-primary bg-primary/5 ring-1 ring-primary"
                         : "hover:bg-muted"
@@ -462,18 +456,18 @@ export function StoreSettings({
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                       {description}
                     </p>
-                    {requiresProfessional ? (
+                    {requiresUpgrade ? (
                       <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
-                        <LockKeyhole aria-hidden="true" size={13} /> Plano Profissional
+                        <LockKeyhole aria-hidden="true" size={13} /> Plano Essencial
                       </span>
                     ) : null}
                   </button>
                 );
               })}
             </fieldset>
-            {!entitlements.canUseFullCustomization ? (
+            {!entitlements.canCustomizeAppearance ? (
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                O modelo em lista faz parte da personalização completa do plano Profissional.{" "}
+                Cor, frase e modelo em lista estão disponíveis a partir do plano Essencial.{" "}
                 <Link
                   className="font-medium text-primary underline-offset-4 hover:underline"
                   href="/admin/billing"

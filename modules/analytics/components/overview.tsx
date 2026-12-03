@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, Heart, Package, ShoppingBag, Sparkles } from "lucide-react";
+import { ArrowRight, Eye, Heart, MessageCircle, ShoppingBag, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { MetricsDTO } from "@/modules/analytics/contracts";
@@ -46,10 +46,10 @@ export function MetricsOverview({
       detail: "Produtos que conquistaram clientes",
     },
     {
-      label: "Produtos cadastrados",
-      value: metrics.productCount,
-      icon: Package,
-      detail: "Seu catálogo em um só lugar",
+      label: "Cliques no WhatsApp",
+      value: metrics.whatsappClicks,
+      icon: MessageCircle,
+      detail: "Vezes que clientes foram falar com você",
     },
   ];
   const freeHistory = metrics.period.metricsHistoryDays !== null;
