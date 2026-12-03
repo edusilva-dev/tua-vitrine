@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getEntitlements } from "@/modules/billing/server/entitlements";
+import { listStoreHighlights } from "@/modules/catalog/server/service";
 import { buildStorefrontMetadata } from "@/modules/storefront/metadata";
 import { productIdFromParams } from "@/modules/storefront/product-link";
 import {
@@ -37,7 +38,16 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       query.campaign
   );
 
-  return buildStorefrontMetadata({ store, product, page: filters.page ?? 1, filtered });
+  const highlights =
+    product || store.customization.tagline ? [] : await listStoreHighlights({ storeId: store.id });
+
+  return buildStorefrontMetadata({
+    store,
+    product,
+    page: filters.page ?? 1,
+    filtered,
+    highlights,
+  });
 }
 
 export default async function PublicStorePage({ params, searchParams }: Props) {

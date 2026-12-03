@@ -93,6 +93,35 @@ describe("metadados da vitrine", () => {
   });
 });
 
+describe("descrição e imagem da vitrine sem personalização", () => {
+  test("usa categorias ou produtos reais na descrição", () => {
+    const metadata = buildStorefrontMetadata({
+      store,
+      highlights: ["Vasos", "Cerâmica", "Decoração"],
+    });
+
+    expect(metadata.description).toBe(
+      "Ateliê Flor: Vasos, Cerâmica e Decoração. Escolha seus produtos e faça o pedido pelo WhatsApp."
+    );
+  });
+  test("slogan tem prioridade sobre os destaques", () => {
+    const metadata = buildStorefrontMetadata({
+      store: { ...store, customization: { version: 1, tagline: "Feito à mão" } },
+      highlights: ["Vasos"],
+    });
+
+    expect(metadata.description).toBe("Feito à mão");
+  });
+  test("loja sem logo usa a imagem gerada com o nome da loja", () => {
+    const metadata = buildStorefrontMetadata({ store: { ...store, logo: null } });
+
+    expect(metadata.openGraph?.images).toEqual([
+      { url: "/og/atelie-flor", width: 1200, height: 630, alt: "Ateliê Flor" },
+    ]);
+    expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+});
+
 describe("robots.txt", () => {
   test("produção e self-hosted liberam a vitrine e bloqueiam áreas privadas", () => {
     const robots = buildRobots(

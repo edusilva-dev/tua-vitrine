@@ -6,11 +6,18 @@ configuração de servidor, portanto as URLs absolutas não são congeladas no b
 
 ## Metadados
 
-- O layout raiz define `metadataBase` a partir de `APP_URL`, nome do produto, descrição e Open
-  Graph padrão em `pt_BR`.
-- A landing declara canonical `/`.
-- `/[slug]` gera metadados por loja em `modules/storefront/metadata.ts`: título é o nome da loja,
-  descrição é o slogan (quando o plano permite personalização) ou um texto padrão, imagem é o logo.
+- A marca é escrita "Tua Vitrine" em títulos e textos; nome, slogan e descrição ficam em
+  `lib/brand.ts`. O logotipo em minúsculas é só estilo visual.
+- O layout raiz define `metadataBase` a partir de `APP_URL`, título padrão com o modelo
+  `%s | Tua Vitrine`, descrição e Open Graph em `pt_BR` com a imagem `/og`.
+- A landing usa o título "Tua Vitrine | Catálogo online com pedidos pelo WhatsApp" e canonical `/`.
+  A copy pública não promete trial na entrada padrão: `/cadastro` sem plano cai no Free.
+- `/[slug]` gera metadados por loja em `modules/storefront/metadata.ts`: o título é o nome da loja.
+  A descrição é o slogan; sem slogan, cita até três categorias com produto publicado (ou, sem
+  categorias, os produtos mais recentes) via `listStoreHighlights`. A imagem é a foto do produto,
+  o logo ou, na falta dos dois, `/og/{slug}`.
+- O `<h1>` da vitrine sempre inclui o nome da loja, para não repetir o mesmo título em todas as
+  vitrines sem slogan.
 - Buscas e filtros (`q`, `category`, `available`, `variant`, `campaign`) usam canonical da vitrine
   base. A paginação sem filtros mantém `?page=N` no canonical.
 - Lojas fora de `ACTIVE` não geram metadados e continuam retornando 404.
@@ -26,6 +33,19 @@ somente produto publicado, não arquivado e da própria loja; qualquer outro val
 vitrine abre normalmente. O detalhe já abre na primeira renderização, o título/descrição/imagem
 de compartilhamento passam a ser os do produto, e a visita conta uma visualização de produto com
 origem `share`. A prévia do painel aceita o mesmo parâmetro, sem gerar métricas.
+
+## Imagens de compartilhamento
+
+`/og` (marca, cache de 1 dia) e `/og/{slug}` (nome e destaques da loja, cache de 1 hora) são
+Route Handlers com `ImageResponse`, referenciados explicitamente nos metadados. Não use o arquivo
+`opengraph-image`: metadados baseados em arquivo têm prioridade e sobrescreveriam o logo e as fotos
+de produto definidos em `generateMetadata`. Lojas fora de `ACTIVE` retornam 404.
+
+## Selo das lojas Free
+
+O rodapé "Criado com Tua Vitrine" das lojas Free é um link para a landing, aberto em nova aba,
+com `utm_source=vitrine&utm_medium=selo_free&utm_campaign=criado_com`. A landing classifica essas
+visitas como origem `campaign`.
 
 ## Sitemap e robots
 
