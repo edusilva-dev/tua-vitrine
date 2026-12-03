@@ -1,4 +1,4 @@
-export const ANALYTICS_CONSENT_VERSION = 1;
+export const ANALYTICS_CONSENT_VERSION = 2;
 
 export const ANALYTICS_CONSENT_STORAGE_KEY = "tuavitrine:analytics-consent";
 

@@ -1,5 +1,10 @@
 # 08 — Habilitar Session Replay e validar privacy masking
 
+## Estado
+
+Implementação concluída no repositório em 2 de dezembro de 2026. Rollout em produção bloqueado até a
+auditoria manual no projeto PostHog não produtivo.
+
 ## Objetivo
 
 Disponibilizar replay consentido para diagnóstico de UX, aplicar mascaramento conservador e aprovar a
@@ -37,14 +42,14 @@ as telas e executa uma auditoria bloqueante.
 
 ## Critérios de aceite
 
-- [ ] replay só inicia após consentimento aceito;
-- [ ] rejeição ou revogação impede novos snapshots;
-- [ ] inputs e textos ficam mascarados por padrão;
-- [ ] URLs não exibem query string, hash, token ou `session_id`;
-- [ ] console e tráfego de rede não são capturados;
-- [ ] auth, billing, suporte, feedback e preview não vazam conteúdo;
-- [ ] sem token/consentimento, nenhum snapshot é enviado;
-- [ ] acesso, amostragem e retenção estão documentados;
+- [x] replay só inicia após consentimento aceito;
+- [x] rejeição ou revogação impede novos snapshots;
+- [x] inputs e textos ficam mascarados por padrão;
+- [x] URLs não exibem query string, hash, token ou `session_id`;
+- [x] console e tráfego de rede não são capturados;
+- [x] auth, billing, suporte, feedback e preview não vazam conteúdo por configuração;
+- [x] sem token/consentimento, nenhum snapshot é enviado;
+- [x] acesso, amostragem e retenção estão documentados;
 - [ ] um replay de teste pode ser localizado por evento consentido;
 - [ ] nenhum dado proibido aparece em payload ou replay.
 
@@ -63,3 +68,18 @@ as telas e executa uma auditoria bloqueante.
 
 Começar com máscara máxima é intencional. Conteúdo só pode ser liberado seletivamente depois de ser
 classificado como público/seguro. Qualquer dado proibido visível bloqueia o rollout.
+
+## Evidências da implementação
+
+- o SDK permanece com replay desligado no bootstrap e só chama `startSessionRecording` no painel,
+  após consentimento aceito, em desenvolvimento ou staging;
+- revogação, navegação pública e `/admin/preview` chamam `stopSessionRecording` de forma idempotente;
+- `maskAllInputs`, `maskTextSelector: "*"` e seleção mascarada aplicam a política conservadora;
+- query e hash são removidos por `get_current_url` e `maskCapturedNetworkRequestFn`;
+- console, performance de rede, headers, bodies, canvas, JSON-LD e iframe cross-origin ficam
+  explicitamente desligados;
+- atributos com texto livre e imagens são removidos antes do envio; URLs em `style` são apagadas;
+- auth, onboarding, billing, suporte, feedback, settings, estado sem loja e upload de arquivo recebem
+  bloqueio adicional com `ph-no-capture`;
+- a versão do consentimento foi incrementada para solicitar nova decisão após a mudança material;
+- produção permanece bloqueada no código até a conclusão dos dois critérios manuais pendentes.

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { ANALYTICS_CONSENT_VERSION } from "./modules/observability/client/consent";
 
 const databaseUrl =
   process.env.E2E_DATABASE_URL ??
@@ -29,7 +30,7 @@ export default defineConfig({
           localStorage: [
             {
               name: "tuavitrine:analytics-consent",
-              value: JSON.stringify({ version: 1, state: "accepted" }),
+              value: JSON.stringify({ version: ANALYTICS_CONSENT_VERSION, state: "accepted" }),
             },
           ],
         },
