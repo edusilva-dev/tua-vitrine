@@ -20,7 +20,7 @@ export default async function BillingPage({
   const billingConfirmed = params.billing !== "success" || status.canManage;
 
   return (
-    <div className="space-y-6">
+    <div className="ph-no-capture space-y-6">
       <div>
         <p className="eyebrow">ASSINATURA</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Plano e cobrança</h1>

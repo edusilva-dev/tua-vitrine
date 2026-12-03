@@ -52,8 +52,8 @@ export default async function PrivacyPage({
               O navegador não envia identificadores de usuário, loja ou produto, nome, e-mail,
               telefone, mensagens do WhatsApp, texto de busca, nome de produto ou conteúdo livre. O
               PostHog não usa cookies nem armazenamento local ou de sessão para a medição e remove o
-              endereço IP antes do enriquecimento. Perfis de pessoas e gravação de sessão estão
-              desativados.
+              endereço IP antes do enriquecimento. Perfis de pessoas e gravação de sessão ficam
+              desativados nessas páginas públicas.
             </p>
           </section>
 
@@ -73,9 +73,12 @@ export default async function PrivacyPage({
             <p className="mt-3">
               As métricas agregadas da landing page e das vitrines públicas não dependem de
               consentimento. No painel do lojista, a captura começa somente depois de você
-              selecionar “Aceitar métricas”. A recusa não bloqueia nenhum recurso. O botão
-              “Privacidade”, disponível no painel, permite revisar ou revogar a escolha a qualquer
-              momento.
+              selecionar “Aceitar métricas”. Esse aceite também permite gravações protegidas da
+              navegação no painel para localizar dificuldades de uso. Todo texto e campo é ocultado
+              por padrão; autenticação, suporte, feedback, cobrança, dados pessoais e preview não
+              têm seu conteúdo gravado. Console, tráfego de rede e canvas também não são capturados.
+              A recusa não bloqueia nenhum recurso. O botão “Privacidade”, disponível no painel,
+              permite revisar ou revogar a escolha a qualquer momento.
             </p>
             <p className="mt-3">
               Guardamos no armazenamento local somente a versão e o resultado da escolha feita para
@@ -100,10 +103,11 @@ export default async function PrivacyPage({
               Retenção, acesso e exclusão
             </h2>
             <p className="mt-3">
-              A regra operacional das métricas do navegador é manter eventos por até 90 dias. A
-              pessoa responsável pela administração do produto revisa mensalmente a retenção e os
-              membros com acesso ao PostHog. Pedidos de acesso, exclusão ou anonimização podem ser
-              enviados para{" "}
+              A regra operacional das métricas do navegador é manter eventos por até 90 dias. As
+              gravações protegidas do painel ficam por até 30 dias e começam somente em ambientes
+              não produtivos durante a auditoria inicial. A pessoa responsável pela administração do
+              produto revisa mensalmente a retenção e os membros com acesso ao PostHog. Pedidos de
+              acesso, exclusão ou anonimização podem ser enviados para{" "}
               <a
                 className="font-medium text-foreground underline underline-offset-4"
                 href="mailto:suporte@usetuavitrine.com.br"
@@ -113,16 +117,16 @@ export default async function PrivacyPage({
               .
             </p>
             <p className="mt-3">
-              Como os eventos do navegador não contêm identificadores internos ou perfis, eles não
-              permitem localizar uma pessoa específica no PostHog. Ainda assim, registramos e
-              respondemos solicitações relacionadas à coleta, à retenção e ao funcionamento dessas
-              métricas.
+              Eventos públicos não contêm identificadores internos ou perfis. No painel aceito, o ID
+              interno da conta e o grupo técnico da loja permitem localizar a sessão sem enviar
+              nome, e-mail, telefone ou conteúdo livre. Registramos e respondemos solicitações
+              relacionadas à coleta, à retenção e ao funcionamento dessas métricas.
             </p>
           </section>
 
           <section>
             <h2 className="font-heading text-xl font-semibold text-foreground">Atualizações</h2>
-            <p className="mt-3">Última atualização: 26 de novembro de 2026.</p>
+            <p className="mt-3">Última atualização: 2 de dezembro de 2026.</p>
           </section>
         </div>
       </main>
