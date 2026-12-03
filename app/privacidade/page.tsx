@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Privacidade e cookies",
-  description: "Como a Tua Vitrine usa métricas e protege os dados de quem usa o produto.",
+  description: "Como a tua vitrine usa métricas e protege os dados de quem usa o produto.",
 };
 
 export default async function PrivacyPage({
@@ -36,7 +36,7 @@ export default async function PrivacyPage({
           Métricas claras, sob o seu controle
         </h1>
         <p className="mt-5 max-w-2xl leading-7 text-brand-copy-subtle">
-          Esta página explica o uso de métricas de produto pela Tua Vitrine. Ela complementa os
+          Esta página explica o uso de métricas de produto pela tua vitrine. Ela complementa os
           demais avisos de privacidade aplicáveis à conta e à loja.
         </p>
 
@@ -64,7 +64,7 @@ export default async function PrivacyPage({
             <p className="mt-3">
               Usamos essas informações para entender uso e conversão, localizar etapas confusas e
               priorizar melhorias. O fornecedor de analytics é o PostHog Cloud. O acesso ao projeto
-              é restrito às pessoas responsáveis por produto e engenharia da Tua Vitrine.
+              é restrito às pessoas responsáveis por produto e engenharia da tua vitrine.
             </p>
           </section>
 

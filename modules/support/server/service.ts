@@ -97,7 +97,7 @@ function supportMessage(
   }
 ): string {
   return [
-    "Nova solicitação de suporte pelo painel da Tua Vitrine",
+    "Nova solicitação de suporte pelo painel da tua vitrine",
     "",
     `Categoria: ${supportCategoryLabels[request.category]}`,
     `Assunto: ${request.subject}`,

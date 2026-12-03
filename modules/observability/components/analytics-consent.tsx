@@ -72,7 +72,7 @@ export function AnalyticsConsent() {
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 Podemos usar métricas e gravações protegidas das telas do painel para entender o que
-                funciona e melhorar a Tua Vitrine. Textos, campos e áreas sensíveis ficam ocultos.
+                funciona e melhorar a tua vitrine. Textos, campos e áreas sensíveis ficam ocultos.
                 Você pode aceitar ou recusar sem alterar o funcionamento do app. Saiba mais na nossa{" "}
                 <Link
                   className="font-medium text-foreground underline underline-offset-4"

@@ -18,7 +18,7 @@ export default async function SupportPage() {
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Suporte</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Tire dúvidas, relate um problema ou envie uma sugestão. Sua mensagem vai direto para a
-          equipe da Tua Vitrine.
+          equipe da tua vitrine.
         </p>
       </div>
       <div className="grid items-start gap-6 xl:grid-cols-2">
