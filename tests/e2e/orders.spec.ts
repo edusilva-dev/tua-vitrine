@@ -17,7 +17,11 @@ async function sendCart(page: Page) {
 
   await page.getByRole("button", { name: "Enviar pedido pelo WhatsApp" }).click();
 
-  return new URL((await whatsapp).url()).searchParams.get("text") ?? "";
+  const { searchParams } = new URL((await whatsapp).url());
+
+  await page.waitForURL(/^https:\/\/wa\.me\//);
+
+  return searchParams.get("text") ?? "";
 }
 
 async function expectNoOverflow(page: Page) {
@@ -133,6 +137,53 @@ test.describe("pedidos", () => {
     expect(await sendCart(page)).not.toContain("Pedido #");
     expect(await db.order.count({ where })).toBe(0);
     expect(await db.metricEvent.count({ where })).toBe(before);
+  });
+
+  test("campanha mostra as vendas de quem abriu por um link compartilhado", async ({
+    page,
+  }, testInfo) => {
+    await db.storeSubscription.create({
+      data: {
+        ...where,
+        stripeCustomerId: "cus_e2e_orders",
+        plan: "PROFESSIONAL",
+        status: "ACTIVE",
+      },
+    });
+
+    try {
+      await page.goto("/admin/promotions");
+      await expect(page.getByRole("region", { name: /^Desde/ })).toHaveCount(0);
+      await page.getByLabel("Título").fill("Semana do café");
+      await page.getByRole("checkbox", { name: "Cookie com chocolate" }).click();
+      await page.getByRole("switch", { name: "Campanha ativa" }).click();
+      await page.getByRole("button", { name: "Salvar campanha" }).click();
+
+      const results = page.getByRole("region", { name: /^Desde/ });
+
+      await expect(results).toContainText("Visitantes0");
+
+      const opened = page.waitForResponse(
+        (response) =>
+          response.url().endsWith("/events") &&
+          (response.request().postData()?.includes("CAMPAIGN_VIEW") ?? false)
+      );
+
+      await addCookieToCart(page, `/${fixtures.firstSlug}?campaign=1`);
+      expect((await opened).status()).toBe(204);
+      await sendCart(page);
+      await expect.poll(() => db.order.count({ where })).toBe(1);
+      await db.order.updateMany({ where, data: { status: "CONFIRMED", finalCents: 1800 } });
+      await page.goto("/admin/promotions");
+      await expect(results).toContainText("Visitantes1");
+      await expect(results).toContainText("Cliques no WhatsApp1");
+      await expect(results).toContainText("Pedidos11 confirmado");
+      await expect(results).toContainText("18,00");
+      await expectNoOverflow(page);
+      await page.screenshot({ path: testInfo.outputPath("campanha.png") });
+    } finally {
+      await db.promotionCampaign.deleteMany({ where });
+    }
   });
 
   test("cancela de uma vez os pedidos sem resposta", async ({ page }) => {

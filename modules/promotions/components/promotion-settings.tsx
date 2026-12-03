@@ -2,6 +2,7 @@
 
 import { ArrowRight, ImagePlus, Loader2 } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ export function PromotionSettings({
   campaign: AdminPromotionCampaignDTO | null;
   products: PromotionProductChoice[];
 }) {
+  const router = useRouter();
   const [value, setValue] = useState<PromotionCampaignInput>(
     campaign
       ? {
@@ -99,6 +101,7 @@ export function PromotionSettings({
     try {
       await api("/api/admin/promotion", { method: "PUT", body: JSON.stringify(value) });
       toast.success("Campanha atualizada.");
+      router.refresh();
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Não foi possível salvar a campanha.");
     } finally {
@@ -113,7 +116,8 @@ export function PromotionSettings({
         <div>
           <h2 className="font-semibold">Destaque uma seleção de produtos</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Uma campanha ativa aparece como banner na sua vitrine.
+            Uma campanha ativa aparece como banner na sua vitrine. Ao ativar, os resultados começam
+            do zero.
           </p>
         </div>
         <div className="flex items-center gap-2">

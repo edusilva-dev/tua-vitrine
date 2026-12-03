@@ -455,6 +455,8 @@ model PromotionCampaign {
  description String
  ctaLabel String
  active Boolean @default(false)
+ startedAt DateTime?
+ endedAt DateTime?
  bannerAssetId String? @db.Uuid
  createdAt DateTime @default(now())
  updatedAt DateTime @updatedAt

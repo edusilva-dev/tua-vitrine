@@ -64,8 +64,9 @@ export default async function PrivacyPage({
             <p className="mt-3">
               Quando você envia o carrinho pelo WhatsApp, a tua vitrine registra para a loja os
               itens, as quantidades, os valores, a data e um número de pedido. Um identificador
-              anônimo da visita evita registros repetidos. Não pedimos nem guardamos seu nome,
-              telefone ou endereço nesse registro, e não temos acesso à conversa no WhatsApp.
+              anônimo da visita evita registros repetidos e mostra à loja se o pedido veio de uma
+              campanha. Não pedimos nem guardamos seu nome, telefone ou endereço nesse registro, e
+              não temos acesso à conversa no WhatsApp.
             </p>
             <p className="mt-3">
               A loja pode marcar o andamento, informar o valor final e escrever uma anotação interna
