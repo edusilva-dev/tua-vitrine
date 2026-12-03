@@ -29,6 +29,7 @@ import {
   storeSettingsSchema,
 } from "@/modules/stores/contracts";
 import { formatWhatsapp } from "@/modules/stores/phone";
+import { StoreProfileSection } from "./store-profile-section";
 
 function TemplatePreview({ template }: { template: "grid" | "list" }) {
   if (template === "grid") {
@@ -151,6 +152,15 @@ export function StoreSettings({
       catalogGrouping: store.catalogGrouping,
       logoAssetId: store.logo?.id ?? null,
       customization: store.customization,
+      segment: store.segment,
+      state: store.state,
+      city: store.city,
+      neighborhood: store.neighborhood,
+      addressLine: store.addressLine,
+      showFullAddress: store.showFullAddress,
+      businessHours: store.businessHours,
+      instagram: store.instagram,
+      directoryOptIn: store.directoryOptIn,
     },
   });
   const template = form.watch("template");
@@ -350,6 +360,7 @@ export function StoreSettings({
               </div>
             </div>
           </section>
+          <StoreProfileSection form={form} />
           <section className="rounded-xl border bg-card p-6">
             <h2 className="mb-2 font-semibold">Um toque da sua personalidade</h2>
             <p className="mb-5 text-xs text-muted-foreground">
@@ -609,8 +620,7 @@ export function StoreSettings({
               </Button>
             )}
             <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-              Neste protótipo, o link usa o endereço local configurado. Publique a loja em um
-              domínio acessível antes de imprimir.
+              Antes de imprimir, aponte a câmera do celular e confira se sua vitrine abre.
             </p>
           </section>
         </aside>

@@ -4,8 +4,10 @@ import type { ProductDTO } from "@/modules/catalog/contracts";
 import { buildStorefrontMetadata } from "@/modules/storefront/metadata";
 import { productHref, productIdFromParams } from "@/modules/storefront/product-link";
 import type { StoreDTO } from "@/modules/stores/contracts";
+import { emptyStoreProfile } from "../helpers/store-profile";
 
 const store: StoreDTO = {
+  ...emptyStoreProfile,
   id: "8f7c1d1e-7a43-4a5e-9e0b-2d7e1d2f4a10",
   name: "Ateliê Flor",
   slug: "atelie-flor",

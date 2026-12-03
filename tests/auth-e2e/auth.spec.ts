@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client";
+import { storeIdentity } from "../helpers/store-profile";
 
 const origin = "http://localhost:3200";
 const runId = randomUUID().slice(0, 8);
@@ -84,7 +85,7 @@ async function createCatalog(page: Page, slug: string) {
     page,
     "/api/admin/onboarding/store",
     "PUT",
-    { name: "Loja de teste autenticada", slug }
+    { ...storeIdentity, name: "Loja de teste autenticada", slug }
   );
 
   await browserApi(page, "/api/admin/onboarding/whatsapp", "PUT", {
