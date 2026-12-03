@@ -62,12 +62,12 @@ test.describe("vitrine pública", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
   });
 
-  test("vitrine Free identifica a loja e leva à Tua Vitrine", async ({ page }) => {
+  test("vitrine Free identifica a loja e leva à tua vitrine", async ({ page }) => {
     await page.goto(`/${fixtures.secondSlug}`);
 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Ateliê de teste");
 
-    const badge = page.getByRole("link", { name: /Criado com Tua Vitrine/ });
+    const badge = page.getByRole("link", { name: /Criado com tua vitrine/ });
 
     await expect(badge).toHaveAttribute("href", /^\/\?utm_source=vitrine/);
     await expect(badge).toHaveAttribute("target", "_blank");

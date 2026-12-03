@@ -50,7 +50,7 @@ const plans = [
     slug: "free",
     analyticsPlan: "FREE",
     price: "0",
-    description: "Para conhecer a Tua Vitrine e colocar seus primeiros produtos no ar.",
+    description: "Para conhecer a tua vitrine e colocar seus primeiros produtos no ar.",
     features: [
       "Até 10 produtos",
       "Pedidos pelo WhatsApp",

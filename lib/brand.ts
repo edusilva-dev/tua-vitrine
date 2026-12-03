@@ -1,4 +1,4 @@
-export const BRAND_NAME = "Tua Vitrine";
+export const BRAND_NAME = "tua vitrine";
 
 export const BRAND_TAGLINE = "Catálogo online com pedidos pelo WhatsApp";
 

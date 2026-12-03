@@ -143,7 +143,7 @@ function platformFeedbackMessage(
   }
 ): string {
   return [
-    "Novo feedback sobre a plataforma Tua Vitrine",
+    "Novo feedback sobre a plataforma tua vitrine",
     "",
     `Tipo: ${platformFeedbackKindLabels[feedback.kind]}`,
     `Nota: ${feedback.rating}/5`,

@@ -6,11 +6,11 @@ configuração de servidor, portanto as URLs absolutas não são congeladas no b
 
 ## Metadados
 
-- A marca é escrita "Tua Vitrine" em títulos e textos; nome, slogan e descrição ficam em
-  `lib/brand.ts`. O logotipo em minúsculas é só estilo visual.
+- A marca é escrita "tua vitrine", sempre em minúsculas, inclusive em títulos e no início de
+  frases. Nome, slogan e descrição ficam em `lib/brand.ts`, fonte única da grafia.
 - O layout raiz define `metadataBase` a partir de `APP_URL`, título padrão com o modelo
-  `%s | Tua Vitrine`, descrição e Open Graph em `pt_BR` com a imagem `/og`.
-- A landing usa o título "Tua Vitrine | Catálogo online com pedidos pelo WhatsApp" e canonical `/`.
+  `%s | tua vitrine`, descrição e Open Graph em `pt_BR` com a imagem `/og`.
+- A landing usa o título "tua vitrine | Catálogo online com pedidos pelo WhatsApp" e canonical `/`.
   A copy pública não promete trial na entrada padrão: `/cadastro` sem plano cai no Free.
 - `/[slug]` gera metadados por loja em `modules/storefront/metadata.ts`: o título é o nome da loja.
   A descrição é o slogan; sem slogan, cita até três categorias com produto publicado (ou, sem
@@ -43,7 +43,7 @@ de produto definidos em `generateMetadata`. Lojas fora de `ACTIVE` retornam 404.
 
 ## Selo das lojas Free
 
-O rodapé "Criado com Tua Vitrine" das lojas Free é um link para a landing, aberto em nova aba,
+O rodapé "Criado com tua vitrine" das lojas Free é um link para a landing, aberto em nova aba,
 com `utm_source=vitrine&utm_medium=selo_free&utm_campaign=criado_com`. A landing classifica essas
 visitas como origem `campaign`.
 

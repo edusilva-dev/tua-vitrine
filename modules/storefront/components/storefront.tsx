@@ -906,7 +906,7 @@ export function Storefront({
             >
               Criado com{" "}
               <span className="font-semibold text-foreground">
-                Tua <span className="text-primary">Vitrine</span>
+                tua <span className="text-primary">vitrine</span>
               </span>
               <span className="sr-only"> (abre em nova aba)</span>
             </a>

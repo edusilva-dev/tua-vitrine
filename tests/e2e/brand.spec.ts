@@ -10,7 +10,7 @@ test("mantém a marca acessível no cabeçalho e na autenticação, inclusive no
   await expect(brand.getByRole("img", { name: "tua vitrine" })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(brand).toBeFocused();
-  await expect(page).toHaveTitle("Tua Vitrine | Catálogo online com pedidos pelo WhatsApp");
+  await expect(page).toHaveTitle("tua vitrine | Catálogo online com pedidos pelo WhatsApp");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     /^https?:\/\/[^/]+\/?$/
