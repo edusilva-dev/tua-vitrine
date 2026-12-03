@@ -18,6 +18,7 @@ import {
   savePromotionCampaign,
 } from "@/modules/promotions/server/service";
 import { saveSettings } from "@/modules/stores/server/service";
+import { emptyStoreProfile } from "../helpers/store-profile";
 
 const database = new URL(process.env.DATABASE_URL ?? "http://invalid");
 
@@ -112,6 +113,7 @@ test("Free limita cada produto a uma imagem também no servidor", async () => {
 
 test("Free bloqueia cor e campanha, e Profissional libera campanha", async () => {
   const freeSettings = await saveSettings(context, {
+    ...emptyStoreProfile,
     name: "Plano teste",
     whatsapp: "+5511999999999",
     primaryColor: "#ff0000",
@@ -165,6 +167,7 @@ test("Free bloqueia cor e campanha, e Profissional libera campanha", async () =>
     productIds: [productIds[0]],
   });
   await saveSettings(context, {
+    ...emptyStoreProfile,
     name: "Plano teste",
     whatsapp: "+5511999999999",
     primaryColor: "#ff0000",

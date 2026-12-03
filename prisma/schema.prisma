@@ -47,6 +47,18 @@ model Store {
  catalogGrouping String @default("continuous")
  customization Json @default("{\"version\":1,\"tagline\":\"\"}")
  logoAssetId String? @db.Uuid
+ segment String?
+ state String?
+ city String @default("")
+ neighborhood String @default("")
+ addressLine String @default("")
+ postalCode String @default("")
+ addressNumber String @default("")
+ addressComplement String @default("")
+ showFullAddress Boolean @default(true)
+ businessHours String @default("")
+ instagram String @default("")
+ directoryOptIn Boolean @default(true)
  onboardingCompletedAt DateTime?
  signupPlan BillingPlan @default(FREE)
  trialStartedAt DateTime?

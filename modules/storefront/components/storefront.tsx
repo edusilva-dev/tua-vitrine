@@ -6,6 +6,7 @@ import {
   Check,
   Heart,
   ListFilter,
+  MapPin,
   MessageCircle,
   MessageSquareHeart,
   Search,
@@ -45,6 +46,7 @@ import { StorefrontFeedbackDialog } from "@/modules/feedback/components/storefro
 import { analytics } from "@/modules/observability/client/analytics";
 import type { PublicPromotionCampaignDTO } from "@/modules/promotions/contracts";
 import type { StoreDTO } from "@/modules/stores/contracts";
+import { storeRegion } from "@/modules/stores/profile";
 import { PRODUCT_QUERY_PARAM, productHref } from "../product-link";
 import { type CartLine, lineKey } from "../selection";
 import { useSelections } from "../use-selections";
@@ -52,6 +54,7 @@ import { whatsappLink } from "../whatsapp";
 import { CartSheet } from "./cart-sheet";
 import { ProductDetail } from "./product-detail";
 import { ProductGallery } from "./product-gallery";
+import { StoreLocation } from "./store-location";
 
 const FREE_BRANDING_HREF = "/?utm_source=vitrine&utm_medium=selo_free&utm_campaign=criado_com";
 
@@ -419,6 +422,15 @@ export function Storefront({
               Explore nossa seleção e fale direto com a gente. Suas escolhas, com um atendimento de
               verdade.
             </p>
+            {storeRegion(store) ? (
+              <a
+                href="#onde-encontrar"
+                className="relative mt-4 flex w-fit max-w-full items-start gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+              >
+                <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{storeRegion(store)}</span>
+              </a>
+            ) : null}
             {store.whatsapp ? (
               <Button variant="outline" className="relative mt-6 bg-background" asChild>
                 <a
@@ -880,6 +892,7 @@ export function Storefront({
             </Button>
           </nav>
         ) : null}
+        <StoreLocation store={store} />
         <footer className="mt-16 flex flex-col items-center gap-3 border-t pt-8 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <Check className="size-3" />

@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Loader2, Store } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,13 +13,18 @@ import { api } from "@/lib/client/http";
 import { cn } from "@/lib/utils";
 import { ProductForm } from "@/modules/catalog/components/product-manager";
 import { analytics } from "@/modules/observability/client/analytics";
+import { OptionSelect } from "@/modules/stores/components/option-select";
+import { PostalCodeField } from "@/modules/stores/components/postal-code-field";
+import { TextField } from "@/modules/stores/components/text-field";
 import {
   normalizeSlug,
   type StoreDTO,
+  type StoreIdentityInput,
   storeIdentitySchema,
   whatsappSchema,
 } from "@/modules/stores/contracts";
 import { formatWhatsapp } from "@/modules/stores/phone";
+import { brazilianStates, formatPostalCode, storeSegments } from "@/modules/stores/profile";
 
 export function OnboardingFlow({
   store,
@@ -36,11 +41,15 @@ export function OnboardingFlow({
   const [error, setError] = useState("");
   const slugEdited = useRef(Boolean(store?.slug && store.slug !== normalizeSlug(store.name)));
   const productCreationTracked = useRef(false);
-  const identity = useForm<{ name: string; slug: string }>({
+  const identity = useForm<StoreIdentityInput>({
     resolver: zodResolver(storeIdentitySchema),
     defaultValues: {
       name: newStore ? "" : (store?.name ?? ""),
       slug: newStore ? "" : (store?.slug ?? ""),
+      city: newStore ? "" : (store?.city ?? ""),
+      postalCode: newStore ? "" : formatPostalCode(store?.postalCode ?? ""),
+      ...(!newStore && store?.segment ? { segment: store.segment } : {}),
+      ...(!newStore && store?.state ? { state: store.state } : {}),
     },
   });
   const contact = useForm<{ whatsapp: string }>({
@@ -64,7 +73,7 @@ export function OnboardingFlow({
     productCreationTracked.current = true;
   }, [current, step]);
 
-  async function saveIdentity(values: { name: string; slug: string }) {
+  async function saveIdentity(values: StoreIdentityInput) {
     setError("");
 
     try {
@@ -197,6 +206,77 @@ export function OnboardingFlow({
               )}
               <p className="mt-2 text-xs text-muted-foreground">
                 Use letras, números e hífens. O endereço será reservado para sua loja.
+              </p>
+            </div>
+            <Controller
+              control={identity.control}
+              name="segment"
+              render={({ field, fieldState }) => (
+                <OptionSelect
+                  id="store-segment"
+                  label="O que sua loja vende"
+                  placeholder="Escolha uma opção"
+                  options={storeSegments}
+                  value={field.value}
+                  onChange={field.onChange}
+                  ref={field.ref}
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
+            <Controller
+              control={identity.control}
+              name="postalCode"
+              render={({ field, fieldState }) => (
+                <PostalCodeField
+                  id="store-postal-code"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onFound={({ city, state }) => {
+                    const options = {
+                      shouldDirty: true,
+                      shouldValidate: identity.formState.isSubmitted,
+                    };
+
+                    identity.setValue("city", city, options);
+                    identity.setValue("state", state, options);
+                  }}
+                  ref={field.ref}
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
+            <div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <TextField
+                  id="store-city"
+                  label="Cidade"
+                  placeholder="Ex.: Campinas"
+                  maxLength={80}
+                  error={identity.formState.errors.city?.message}
+                  {...identity.register("city")}
+                />
+                <Controller
+                  control={identity.control}
+                  name="state"
+                  render={({ field, fieldState }) => (
+                    <OptionSelect
+                      id="store-state"
+                      label="Estado"
+                      placeholder="Escolha o estado"
+                      options={brazilianStates}
+                      value={field.value}
+                      onChange={field.onChange}
+                      ref={field.ref}
+                      error={fieldState.error?.message}
+                    />
+                  )}
+                />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                A cidade e o estado aparecem na sua vitrine. Sua loja também vai participar do
+                catálogo de lojas que estamos preparando. Se preferir ficar de fora, é só mudar em
+                Minha vitrine.
               </p>
             </div>
             <Button type="submit" className="w-full" disabled={identity.formState.isSubmitting}>

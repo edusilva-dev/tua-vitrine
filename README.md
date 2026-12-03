@@ -55,5 +55,6 @@ A produção oficial usa Vercel, Neon PostgreSQL, Cloudflare R2, Resend e Stripe
 - [Armazenamento](docs/storage.md)
 - [Autenticação](docs/authentication.md)
 - [Planos](docs/plans.md)
+- [Perfil da loja](docs/store-profile.md)
 - [Feedback](docs/feedback.md)
 - [SEO e compartilhamento](docs/seo.md)
