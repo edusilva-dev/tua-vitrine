@@ -1,4 +1,5 @@
 import "server-only";
+import { Prisma } from "@/generated/prisma/client";
 import type { StoreContext } from "@/lib/server/context";
 import { db } from "@/lib/server/db";
 import { AppError } from "@/lib/server/http";
@@ -6,7 +7,9 @@ import { assetUrl } from "@/lib/server/storage-adapter";
 import { getEntitlements } from "@/modules/billing/server/entitlements";
 import {
   type AdminPromotionCampaignDTO,
+  CAMPAIGN_ATTRIBUTION_HOURS,
   type PromotionProductChoice,
+  type PromotionResultsDTO,
   type PublicPromotionCampaignDTO,
   promotionCampaignInputSchema,
 } from "../contracts";
@@ -49,7 +52,11 @@ export function listPromotionProductChoices(
   });
 }
 
-export async function savePromotionCampaign(context: StoreContext, input: unknown) {
+export async function savePromotionCampaign(
+  context: StoreContext,
+  input: unknown,
+  now = new Date()
+): Promise<AdminPromotionCampaignDTO | null> {
   const entitlements = await getEntitlements(context);
 
   if (!entitlements.canUsePromotionCampaign) {
@@ -79,7 +86,17 @@ export async function savePromotionCampaign(context: StoreContext, input: unknow
     throw new AppError(404, "NOT_FOUND", "Produto ou imagem da campanha não encontrado.");
   }
 
-  return db.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
+    const previous = await tx.promotionCampaign.findUnique({
+      where: { storeId: context.storeId },
+      select: { active: true },
+    });
+    const wasActive = previous?.active ?? false;
+    // Ativar começa uma contagem nova; desativar encerra a atual e mantém o resultado visível.
+    const period = {
+      ...(values.active && !wasActive ? { startedAt: now, endedAt: null } : {}),
+      ...(!values.active && wasActive ? { endedAt: now } : {}),
+    };
     const campaign = await tx.promotionCampaign.upsert({
       where: { storeId: context.storeId },
       create: {
@@ -89,6 +106,7 @@ export async function savePromotionCampaign(context: StoreContext, input: unknow
         ctaLabel: values.ctaLabel,
         active: values.active,
         bannerAssetId: values.bannerAssetId,
+        ...period,
       },
       update: {
         title: values.title,
@@ -96,6 +114,7 @@ export async function savePromotionCampaign(context: StoreContext, input: unknow
         ctaLabel: values.ctaLabel,
         active: values.active,
         bannerAssetId: values.bannerAssetId,
+        ...period,
       },
     });
 
@@ -113,12 +132,83 @@ export async function savePromotionCampaign(context: StoreContext, input: unknow
         })),
       });
     }
-
-    return tx.promotionCampaign.findUniqueOrThrow({
-      where: { storeId: context.storeId },
-      include: campaignInclude,
-    });
   });
+
+  return getPromotionCampaign(context);
+}
+
+// Conta o que cada visitante fez depois de abrir a campanha, dentro do prazo de atribuição.
+export async function getPromotionResults(
+  context: StoreContext
+): Promise<PromotionResultsDTO | null> {
+  const [entitlements, campaign] = await Promise.all([
+    getEntitlements(context),
+    db.promotionCampaign.findUnique({
+      where: { storeId: context.storeId },
+      select: { startedAt: true, endedAt: true },
+    }),
+  ]);
+
+  if (!entitlements.canUsePromotionCampaign || !campaign?.startedAt) return null;
+
+  const openings = Prisma.sql`
+    SELECT "sessionId", "occurredAt"
+    FROM "MetricEvent"
+    WHERE "storeId" = ${context.storeId}::uuid
+      AND type = 'CAMPAIGN_VIEW'
+      AND "occurredAt" >= ${campaign.startedAt}
+      ${campaign.endedAt ? Prisma.sql`AND "occurredAt" < ${campaign.endedAt}` : Prisma.empty}
+  `;
+  const attributed = (session: Prisma.Sql, date: Prisma.Sql) => Prisma.sql`
+    EXISTS (
+      SELECT 1 FROM openings
+      WHERE openings."sessionId" = ${session}
+        AND ${date} >= openings."occurredAt"
+        AND ${date} < openings."occurredAt" + make_interval(hours => ${CAMPAIGN_ATTRIBUTION_HOURS}::int)
+    )
+  `;
+  const [events, orders] = await Promise.all([
+    db.$queryRaw<
+      Pick<PromotionResultsDTO, "visitors" | "productViews" | "whatsappClicks">[]
+    >(Prisma.sql`
+      WITH openings AS (${openings})
+      SELECT
+        (SELECT count(DISTINCT "sessionId") FROM openings)::int AS visitors,
+        count(*) FILTER (WHERE event.type = 'PRODUCT_VIEW')::int AS "productViews",
+        count(*) FILTER (WHERE event.type = 'WHATSAPP_CLICK')::int AS "whatsappClicks"
+      FROM "MetricEvent" event
+      WHERE event."storeId" = ${context.storeId}::uuid
+        AND event.type IN ('PRODUCT_VIEW', 'WHATSAPP_CLICK')
+        AND event."occurredAt" >= ${campaign.startedAt}
+        AND ${attributed(Prisma.sql`event."sessionId"`, Prisma.sql`event."occurredAt"`)}
+    `),
+    db.$queryRaw<
+      (Pick<PromotionResultsDTO, "orders" | "confirmedOrders"> & { confirmedCents: bigint })[]
+    >(Prisma.sql`
+      WITH openings AS (${openings})
+      SELECT
+        count(*)::int AS orders,
+        count(*) FILTER (WHERE status IN ('CONFIRMED', 'COMPLETED'))::int AS "confirmedOrders",
+        coalesce(
+          sum("finalCents") FILTER (WHERE status IN ('CONFIRMED', 'COMPLETED')), 0
+        )::bigint AS "confirmedCents"
+      FROM "Order" o
+      WHERE o."storeId" = ${context.storeId}::uuid
+        AND o."createdAt" >= ${campaign.startedAt}
+        AND ${attributed(Prisma.sql`o."sessionId"`, Prisma.sql`o."createdAt"`)}
+    `),
+  ]);
+
+  return {
+    startedAt: campaign.startedAt.toISOString(),
+    endedAt: campaign.endedAt?.toISOString() ?? null,
+    visitors: events[0]?.visitors ?? 0,
+    productViews: events[0]?.productViews ?? 0,
+    whatsappClicks: events[0]?.whatsappClicks ?? 0,
+    orders: orders[0]?.orders ?? 0,
+    confirmedOrders: orders[0]?.confirmedOrders ?? 0,
+    confirmedCents: Number(orders[0]?.confirmedCents ?? 0),
+  };
 }
 
 export async function getPublicPromotionCampaign(

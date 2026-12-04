@@ -100,6 +100,8 @@ export function Storefront({
   const [search, setSearch] = useState(filters.q ?? "");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const impression = useRef<string | null>(null);
+  const firstEvent = useRef<Promise<unknown>>(Promise.resolve());
+  const campaignViewed = useRef(false);
   const catalogViewed = useRef(false);
   const sharedProductViewed = useRef(false);
   const favoriteIds = selection.likes.join(",");
@@ -178,11 +180,14 @@ export function Storefront({
   }, [basePath, filters, promotionActive, router, search]);
 
   async function track(
-    type: "STORE_VIEW" | "PRODUCT_VIEW" | "WHATSAPP_CLICK",
+    type: "PRODUCT_VIEW" | "WHATSAPP_CLICK" | "CAMPAIGN_VIEW",
     productId?: string,
     eventId = crypto.randomUUID()
   ) {
     if (preview) return;
+
+    // A primeira visita cria a sessão anônima; enviar junto com ela abriria duas sessões.
+    await firstEvent.current;
 
     const payload = JSON.stringify({ eventId, type, ...(productId ? { productId } : {}) });
 
@@ -211,12 +216,19 @@ export function Storefront({
     impression.current = eventId;
     const payload = JSON.stringify({ eventId, type: "STORE_VIEW" });
 
-    void fetch(`/api/stores/${store.slug}/events`, {
+    firstEvent.current = fetch(`/api/stores/${store.slug}/events`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: payload,
     }).catch(() => undefined);
   }, [preview, store.slug]);
+
+  useEffect(() => {
+    if (!promotionActive || campaignViewed.current) return;
+
+    campaignViewed.current = true;
+    void track("CAMPAIGN_VIEW");
+  });
 
   useEffect(() => {
     if (!favoritesOnly) return;

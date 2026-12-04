@@ -24,3 +24,5 @@ O campo available indica se um produto publicado pode ser comprado. O campo publ
 A importação aceita arquivos .xlsx de até 5 MB e 500 linhas, usando o modelo baixado no painel. Nome, descrição, preço, categoria e disponibilidade são aceitos; imagens e variantes são ajustadas depois. Linhas válidas entram como rascunho e erros podem ser baixados em CSV.
 
 O Profissional permite uma campanha ativa com título, descrição, banner, chamada e produtos selecionados. O banner filtra esses produtos dentro da vitrine existente.
+
+A página Campanhas mostra o resultado do período atual ou do último encerrado. Abrir a seleção, pelo banner ou por um link com `?campaign=1`, registra `CAMPAIGN_VIEW`. Produtos vistos, cliques no WhatsApp e pedidos da mesma visita anônima contam para a campanha quando acontecem até 24 horas depois de uma abertura. Ativar começa uma contagem nova; desativar encerra a contagem e mantém o resultado visível. O valor vendido soma os pedidos confirmados e concluídos. Como as visualizações de produto contam uma vez por visitante e dia, um produto já visto antes de abrir a campanha não volta a contar.

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const metricEventSchema = z.object({
   eventId: z.string().uuid(),
-  type: z.enum(["STORE_VIEW", "PRODUCT_VIEW", "WHATSAPP_CLICK"]),
+  type: z.enum(["STORE_VIEW", "PRODUCT_VIEW", "WHATSAPP_CLICK", "CAMPAIGN_VIEW"]),
   productId: z.string().uuid().optional(),
 });
 
