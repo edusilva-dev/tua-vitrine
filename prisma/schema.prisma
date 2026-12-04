@@ -532,6 +532,7 @@ model OrderItem {
  unitPriceCents Int
  quantity Int
  position Int
+ fromCampaign Boolean @default(false)
  order Order @relation(fields: [storeId, orderId], references: [storeId, id], onDelete: Cascade)
  product Product @relation(fields: [storeId, productId], references: [storeId, id], onDelete: Cascade)
  @@unique([orderId, position])

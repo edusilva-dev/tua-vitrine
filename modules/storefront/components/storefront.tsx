@@ -180,7 +180,7 @@ export function Storefront({
   }, [basePath, filters, promotionActive, router, search]);
 
   async function track(
-    type: "PRODUCT_VIEW" | "WHATSAPP_CLICK" | "CAMPAIGN_VIEW",
+    type: "PRODUCT_VIEW" | "WHATSAPP_CLICK" | "CAMPAIGN_VIEW" | "BANNER_CLICK",
     productId?: string,
     eventId = crypto.randomUUID()
   ) {
@@ -224,9 +224,12 @@ export function Storefront({
   }, [preview, store.slug]);
 
   useEffect(() => {
-    if (!promotionActive || campaignViewed.current) return;
+    if (campaignViewed.current === promotionActive) return;
 
-    campaignViewed.current = true;
+    campaignViewed.current = promotionActive;
+
+    if (!promotionActive) return;
+
     void track("CAMPAIGN_VIEW");
   });
 
@@ -318,14 +321,20 @@ export function Storefront({
       return;
     }
 
+    // Favoritos e links diretos podem mostrar, na página da campanha, produtos de fora dela.
+    const fromCampaign =
+      existing?.fromCampaign ||
+      (promotionActive && promotion?.productIds.includes(line.productId)) ||
+      false;
+
     selection.setCart(
       existing
         ? selection.cart.map((item) =>
             lineKey(item) === lineKey(line)
-              ? { ...item, quantity: Math.min(99, item.quantity + line.quantity) }
+              ? { ...item, quantity: Math.min(99, item.quantity + line.quantity), fromCampaign }
               : item
           )
-        : [...selection.cart, line]
+        : [...selection.cart, { ...line, fromCampaign }]
     );
     toast.success("Produto adicionado ao carrinho.");
   }
@@ -483,7 +492,10 @@ export function Storefront({
                     className="mt-5 bg-background text-foreground hover:bg-background/90"
                     asChild
                   >
-                    <Link href={`${basePath}?campaign=1`}>
+                    <Link
+                      href={`${basePath}?campaign=1`}
+                      onClick={() => void track("BANNER_CLICK")}
+                    >
                       {promotion.ctaLabel}
                       <ArrowRight />
                     </Link>

@@ -138,6 +138,7 @@ export async function savePromotionCampaign(
 }
 
 // Conta o que cada visitante fez depois de abrir a campanha, dentro do prazo de atribuição.
+// Pedidos e vendas consideram somente os itens adicionados ao carrinho dentro da campanha.
 export async function getPromotionResults(
   context: StoreContext
 ): Promise<PromotionResultsDTO | null> {
@@ -151,6 +152,10 @@ export async function getPromotionResults(
 
   if (!entitlements.canUsePromotionCampaign || !campaign?.startedAt) return null;
 
+  const period = {
+    gte: campaign.startedAt,
+    ...(campaign.endedAt ? { lt: campaign.endedAt } : {}),
+  };
   const openings = Prisma.sql`
     SELECT "sessionId", "occurredAt"
     FROM "MetricEvent"
@@ -167,7 +172,10 @@ export async function getPromotionResults(
         AND ${date} < openings."occurredAt" + make_interval(hours => ${CAMPAIGN_ATTRIBUTION_HOURS}::int)
     )
   `;
-  const [events, orders] = await Promise.all([
+  const [bannerClicks, events, orders] = await Promise.all([
+    db.metricEvent.count({
+      where: { storeId: context.storeId, type: "BANNER_CLICK", occurredAt: period },
+    }),
     db.$queryRaw<
       Pick<PromotionResultsDTO, "visitors" | "productViews" | "whatsappClicks">[]
     >(Prisma.sql`
@@ -189,10 +197,18 @@ export async function getPromotionResults(
       SELECT
         count(*)::int AS orders,
         count(*) FILTER (WHERE status IN ('CONFIRMED', 'COMPLETED'))::int AS "confirmedOrders",
+        -- O valor final negociado é dividido na proporção dos itens da campanha.
         coalesce(
-          sum("finalCents") FILTER (WHERE status IN ('CONFIRMED', 'COMPLETED')), 0
+          sum(
+            round(o."finalCents"::numeric * campaign_items.cents / nullif(o."subtotalCents", 0))
+          ) FILTER (WHERE status IN ('CONFIRMED', 'COMPLETED')), 0
         )::bigint AS "confirmedCents"
       FROM "Order" o
+      JOIN LATERAL (
+        SELECT sum(item."unitPriceCents"::bigint * item.quantity) AS cents
+        FROM "OrderItem" item
+        WHERE item."storeId" = o."storeId" AND item."orderId" = o.id AND item."fromCampaign"
+      ) campaign_items ON campaign_items.cents IS NOT NULL
       WHERE o."storeId" = ${context.storeId}::uuid
         AND o."createdAt" >= ${campaign.startedAt}
         AND ${attributed(Prisma.sql`o."sessionId"`, Prisma.sql`o."createdAt"`)}
@@ -202,6 +218,7 @@ export async function getPromotionResults(
   return {
     startedAt: campaign.startedAt.toISOString(),
     endedAt: campaign.endedAt?.toISOString() ?? null,
+    bannerClicks,
     visitors: events[0]?.visitors ?? 0,
     productViews: events[0]?.productViews ?? 0,
     whatsappClicks: events[0]?.whatsappClicks ?? 0,

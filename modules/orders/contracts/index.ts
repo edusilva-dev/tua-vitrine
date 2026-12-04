@@ -29,6 +29,7 @@ export const orderCreationSchema = z.object({
         productId: z.string().uuid(),
         variantId: z.string().uuid().nullable(),
         quantity: z.number().int().min(1).max(99),
+        fromCampaign: z.boolean().default(false),
       })
     )
     .min(1)

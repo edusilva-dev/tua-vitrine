@@ -90,7 +90,7 @@ test("pedido usa preços do servidor, numera em sequência e não repete o mesmo
   const before = await db.store.findUniqueOrThrow({ where: { id: store.storeId } });
   const input = {
     items: [
-      { productId: mug, variantId: null, quantity: 2 },
+      { productId: mug, variantId: null, quantity: 2, fromCampaign: true },
       { productId: shirt, variantId: shirtVariant, quantity: 1 },
     ],
     expectedSubtotalCents: 2 * 1990 + 5500,
@@ -112,6 +112,13 @@ test("pedido usa preços do servidor, numera em sequência e não repete o mesmo
     { label: "Caneca", unitPriceCents: 1990, quantity: 2 },
     { label: "Camiseta · M", unitPriceCents: 5500, quantity: 1 },
   ]);
+  expect(
+    await db.orderItem.findMany({
+      where: { storeId: store.storeId, order: { number: 1001 } },
+      orderBy: { position: "asc" },
+      select: { fromCampaign: true },
+    })
+  ).toEqual([{ fromCampaign: true }, { fromCampaign: false }]);
   expect(await db.store.findUniqueOrThrow({ where: { id: store.storeId } })).toMatchObject({
     updatedAt: before.updatedAt,
   });
