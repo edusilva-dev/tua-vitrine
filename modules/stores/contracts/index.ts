@@ -29,6 +29,7 @@ export const reservedSlugs = [
   "super-admin",
   "privacidade",
   "lojas",
+  "catalogo-digital",
   "og",
   "sentry-tunnel",
 ];

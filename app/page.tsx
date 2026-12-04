@@ -3,22 +3,23 @@ import {
   BarChart3,
   Check,
   Heart,
-  LogIn,
   MessageCircle,
-  Package,
   Palette,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
-  Store,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { HOME_TITLE } from "@/lib/brand";
 import { cn } from "@/lib/utils";
+import { GuideLinks } from "@/modules/landing/components/guide-links";
+import { SiteFooter } from "@/modules/landing/components/site-footer";
+import { SiteHeader } from "@/modules/landing/components/site-header";
+import { StorefrontExample } from "@/modules/landing/components/storefront-example";
+import { guides } from "@/modules/landing/guides";
 import { LandingAnalytics } from "@/modules/observability/components/landing-analytics";
 
 const benefits = [
@@ -106,47 +107,8 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <div className="min-h-svh overflow-hidden bg-background text-foreground">
-      <LandingAnalytics />
-      <header className="sticky top-0 z-50 border-b border-foreground/8 bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-5 lg:px-8">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 font-heading text-xl font-bold tracking-tight"
-          >
-            <BrandLogo className="h-8 text-primary sm:h-10" />
-          </Link>
-          <nav aria-label="Navegação principal" className="hidden items-center gap-8 md:flex">
-            <Link href="#recursos" className="text-sm text-brand-copy hover:text-brand-forest">
-              Recursos
-            </Link>
-            <Link href="#como-funciona" className="text-sm text-brand-copy hover:text-brand-forest">
-              Como funciona
-            </Link>
-            <Link href="#planos" className="text-sm text-brand-copy hover:text-brand-forest">
-              Planos
-            </Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" className="px-2.5 sm:px-4">
-              <Link href="/entrar">
-                <LogIn aria-hidden="true" />
-                <span className="sm:hidden">Entrar</span>
-                <span className="hidden sm:inline">Acessar painel</span>
-              </Link>
-            </Button>
-            <Button asChild className="bg-brand-forest px-3 sm:px-5 hover:bg-primary">
-              <Link
-                href="/cadastro"
-                data-analytics-cta="start_free"
-                data-analytics-location="header"
-              >
-                <span className="sm:hidden">Criar</span>
-                <span className="hidden sm:inline">Começar grátis</span>
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </header>
+      <LandingAnalytics page="home" />
+      <SiteHeader />
       <main>
         <section className="relative">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_82%_18%,rgba(213,233,188,.75),transparent_32%),radial-gradient(circle_at_8%_80%,rgba(89,142,136,.15),transparent_28%)]" />
@@ -200,50 +162,16 @@ export default function Home() {
             </div>
             <div className="relative mx-auto w-full max-w-xl lg:mx-0">
               <div className="absolute -inset-5 rotate-2 rounded-[2rem] bg-brand-lime/70" />
-              <div className="relative overflow-hidden rounded-[1.75rem] border border-white/70 bg-white shadow-[0_28px_80px_rgba(24,60,61,.16)]">
-                <div className="flex items-center justify-between border-b bg-brand-forest px-5 py-4 text-white">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid size-8 place-items-center rounded-lg bg-brand-lime text-brand-forest">
-                      <Store size={17} />
-                    </span>
-                    <span className="font-heading text-sm font-semibold">Ateliê da Ana</span>
-                  </div>
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-[10px] text-white/70">
-                    MINHA VITRINE
-                  </span>
-                </div>
-                <div className="bg-brand-warm p-5 sm:p-7">
-                  <div className="rounded-2xl bg-brand-showcase p-5">
-                    <p className="text-[10px] font-semibold tracking-[.18em] text-brand-label">
-                      FEITO À MÃO
-                    </p>
-                    <p className="mt-2 font-heading text-xl font-semibold">
-                      Peças que deixam a casa mais sua.
-                    </p>
-                  </div>
-                  <div className="mt-5 grid grid-cols-2 gap-3">
-                    {[
-                      { name: "Vaso Serena", price: "R$ 89", color: "bg-brand-product-clay" },
-                      { name: "Kit Aurora", price: "R$ 129", color: "bg-brand-product-sage" },
-                    ].map((product) => (
-                      <div key={product.name} className="rounded-xl bg-white p-2.5 shadow-sm">
-                        <div className={cn("aspect-[4/3] rounded-lg", product.color)}>
-                          <div className="grid h-full place-items-center">
-                            <Package className="text-white/65" size={34} />
-                          </div>
-                        </div>
-                        <p className="mt-3 text-xs font-medium">{product.name}</p>
-                        <div className="mt-1 flex items-center justify-between">
-                          <strong className="text-xs">{product.price}</strong>
-                          <span className="grid size-7 place-items-center rounded-full bg-brand-forest text-white">
-                            <MessageCircle size={13} />
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <StorefrontExample
+                store="Ateliê da Ana"
+                label="MINHA VITRINE"
+                eyebrow="FEITO À MÃO"
+                tagline="Peças que deixam a casa mais sua."
+                products={[
+                  { name: "Vaso Serena", price: "R$ 89", tone: "clay" },
+                  { name: "Kit Aurora", price: "R$ 129", tone: "sage" },
+                ]}
+              />
               <div className="absolute -bottom-5 -left-3 flex items-center gap-3 rounded-xl border border-foreground/8 bg-white px-4 py-3 shadow-xl sm:-left-8">
                 <span className="grid size-9 place-items-center rounded-lg bg-brand-soft text-brand-icon">
                   <Heart size={17} />
@@ -306,6 +234,20 @@ export default function Home() {
                 </article>
               ))}
             </div>
+          </div>
+        </section>
+        <section className="bg-white py-20 sm:py-24">
+          <div className="mx-auto max-w-7xl px-5 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="eyebrow">PARA O QUE VOCÊ VENDE</p>
+              <h2 className="font-heading text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
+                Comece com um guia para a sua loja.
+              </h2>
+              <p className="mt-4 leading-7 text-brand-copy-subtle">
+                Dicas de fotos, descrições e organização para montar seu catálogo digital.
+              </p>
+            </div>
+            <GuideLinks className="mt-12" guides={guides} />
           </div>
         </section>
         <section id="planos" className="scroll-mt-20 py-20 sm:py-24">
@@ -431,30 +373,7 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer className="bg-brand-forest-deep text-white/60">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between lg:px-8">
-          <Link href="/" className="font-heading text-lg font-bold text-white">
-            <BrandLogo className="text-brand-lime" />
-          </Link>
-          <p className="text-xs">Sua loja online, simples e do seu jeito.</p>
-          <div className="flex gap-5 text-xs">
-            <Link href="/privacidade" className="hover:text-white">
-              Privacidade
-            </Link>
-            <Link href="/entrar" className="hover:text-white">
-              Acessar painel
-            </Link>
-            <Link
-              href="/cadastro"
-              className="hover:text-white"
-              data-analytics-cta="create_store"
-              data-analytics-location="footer"
-            >
-              Criar conta
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

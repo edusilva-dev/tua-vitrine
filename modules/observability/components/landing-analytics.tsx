@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { LandingPage } from "@/modules/landing/pages";
 import { analytics } from "../client/analytics";
 import { type LandingCtaClickedInput, landingCtaClickedInputSchema } from "../contracts/events";
 
@@ -27,7 +28,7 @@ function landingSource(): LandingCtaClickedInput["source"] {
   }
 }
 
-export function LandingAnalytics() {
+export function LandingAnalytics({ page }: { page: LandingPage }) {
   const viewed = useRef(false);
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function LandingAnalytics() {
 
     if (!viewed.current) {
       viewed.current = true;
-      analytics.landingPageViewed({ source });
+      analytics.landingPageViewed({ page, source });
     }
 
     function captureCta(event: MouseEvent) {
@@ -46,6 +47,7 @@ export function LandingAnalytics() {
       if (!link) return;
 
       const input = landingCtaClickedInputSchema.safeParse({
+        page,
         source,
         cta: link.dataset.analyticsCta,
         location: link.dataset.analyticsLocation,
@@ -58,7 +60,7 @@ export function LandingAnalytics() {
     document.addEventListener("click", captureCta);
 
     return () => document.removeEventListener("click", captureCta);
-  }, []);
+  }, [page]);
 
   return null;
 }
