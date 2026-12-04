@@ -138,6 +138,7 @@ export async function savePromotionCampaign(
 }
 
 // Conta o que cada visitante fez depois de abrir a campanha, dentro do prazo de atribuição.
+// Pedidos e vendas consideram somente os itens adicionados ao carrinho dentro da campanha.
 export async function getPromotionResults(
   context: StoreContext
 ): Promise<PromotionResultsDTO | null> {
@@ -196,10 +197,18 @@ export async function getPromotionResults(
       SELECT
         count(*)::int AS orders,
         count(*) FILTER (WHERE status IN ('CONFIRMED', 'COMPLETED'))::int AS "confirmedOrders",
+        -- O valor final negociado é dividido na proporção dos itens da campanha.
         coalesce(
-          sum("finalCents") FILTER (WHERE status IN ('CONFIRMED', 'COMPLETED')), 0
+          sum(
+            round(o."finalCents"::numeric * campaign_items.cents / nullif(o."subtotalCents", 0))
+          ) FILTER (WHERE status IN ('CONFIRMED', 'COMPLETED')), 0
         )::bigint AS "confirmedCents"
       FROM "Order" o
+      JOIN LATERAL (
+        SELECT sum(item."unitPriceCents"::bigint * item.quantity) AS cents
+        FROM "OrderItem" item
+        WHERE item."storeId" = o."storeId" AND item."orderId" = o.id AND item."fromCampaign"
+      ) campaign_items ON campaign_items.cents IS NOT NULL
       WHERE o."storeId" = ${context.storeId}::uuid
         AND o."createdAt" >= ${campaign.startedAt}
         AND ${attributed(Prisma.sql`o."sessionId"`, Prisma.sql`o."createdAt"`)}

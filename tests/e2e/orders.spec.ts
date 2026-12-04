@@ -190,6 +190,20 @@ test.describe("pedidos", () => {
       await sendCart(page);
       await expect.poll(() => db.order.count({ where })).toBe(1);
       await db.order.updateMany({ where, data: { status: "CONFIRMED", finalCents: 1800 } });
+
+      // O mesmo produto pedido pela lista completa não entra nas vendas da campanha.
+      await page.goto(`/${fixtures.firstSlug}`);
+      await page.evaluate(() => localStorage.clear());
+      await addCookieToCart(page);
+      await page
+        .getByRole("button", { name: "Aumentar quantidade de Cookie com chocolate" })
+        .click();
+      await sendCart(page);
+      await expect.poll(() => db.order.count({ where })).toBe(2);
+      await db.order.updateMany({
+        where: { ...where, number: 1002 },
+        data: { status: "COMPLETED", finalCents: 3600 },
+      });
       await page.goto(`/${fixtures.firstSlug}`);
       await page.getByRole("link", { name: "Ver produtos" }).click();
       await expect(page).toHaveURL(/campaign=1/);
@@ -199,7 +213,7 @@ test.describe("pedidos", () => {
       await page.goto("/admin/promotions");
       await expect(results).toContainText("Cliques no banner1");
       await expect(results).toContainText("Visitantes1");
-      await expect(results).toContainText("Cliques no WhatsApp1");
+      await expect(results).toContainText("Cliques no WhatsApp2");
       await expect(results).toContainText("Pedidos11 confirmado");
       await expect(results).toContainText("18,00");
       await expectNoOverflow(page);

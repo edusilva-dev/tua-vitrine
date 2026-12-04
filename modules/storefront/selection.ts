@@ -7,6 +7,7 @@ export const cartLineSchema = z.object({
   variantId: z.string().uuid().nullable(),
   quantity: z.number().int().min(1).max(99),
   name: z.string().max(120),
+  fromCampaign: z.boolean().optional(),
 });
 
 export const cartSchema = z.array(cartLineSchema).max(100);

@@ -321,14 +321,20 @@ export function Storefront({
       return;
     }
 
+    // Favoritos e links diretos podem mostrar, na página da campanha, produtos de fora dela.
+    const fromCampaign =
+      existing?.fromCampaign ||
+      (promotionActive && promotion?.productIds.includes(line.productId)) ||
+      false;
+
     selection.setCart(
       existing
         ? selection.cart.map((item) =>
             lineKey(item) === lineKey(line)
-              ? { ...item, quantity: Math.min(99, item.quantity + line.quantity) }
+              ? { ...item, quantity: Math.min(99, item.quantity + line.quantity), fromCampaign }
               : item
           )
-        : [...selection.cart, line]
+        : [...selection.cart, { ...line, fromCampaign }]
     );
     toast.success("Produto adicionado ao carrinho.");
   }

@@ -149,6 +149,7 @@ export async function createOrder(
         unitPriceCents: line.priceCents,
         quantity: line.quantity,
         position,
+        fromCampaign: line.fromCampaign ?? false,
       })),
     });
 

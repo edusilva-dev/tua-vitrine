@@ -33,9 +33,9 @@ export function PromotionResults({ results }: { results: PromotionResultsDTO }) 
           : `Desde ${formatDate(results.startedAt)}`}
       </h2>
       <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-        Visitantes são as pessoas que abriram a campanha pelo banner ou pelo link. Produtos vistos,
-        WhatsApp, pedidos e vendas contam o que elas fizeram nas {CAMPAIGN_ATTRIBUTION_HOURS} horas
-        seguintes.
+        Visitantes são as pessoas que abriram a campanha pelo banner ou pelo link. Produtos vistos e
+        WhatsApp contam o que elas fizeram nas {CAMPAIGN_ATTRIBUTION_HOURS} horas seguintes. Pedidos
+        e valor vendido contam só os produtos adicionados ao carrinho dentro da campanha.
       </p>
       <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 xl:grid-cols-6">
         {items.map(({ label, value, detail }) => (

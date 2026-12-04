@@ -41,10 +41,11 @@ async function registerOrder(slug: string, lines: ResolvedLine[]) {
       method: "POST",
       signal: AbortSignal.timeout(ORDER_TIMEOUT_MILLISECONDS),
       body: JSON.stringify({
-        items: lines.map(({ productId, variantId, quantity }) => ({
+        items: lines.map(({ productId, variantId, quantity, fromCampaign }) => ({
           productId,
           variantId,
           quantity,
+          fromCampaign,
         })),
         expectedSubtotalCents: lines.reduce(
           (sum, line) => sum + line.priceCents * line.quantity,
