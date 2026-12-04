@@ -34,6 +34,13 @@ test.describe("pedidos", () => {
   const db = testDatabase();
   const where = { storeId: fixtures.firstStore };
 
+  // A primeira compilação em desenvolvimento pode passar do limite de 4 s do carrinho.
+  test.beforeAll(async ({ request }) => {
+    const response = await request.post(`${origin}/api/stores/${fixtures.firstSlug}/orders`);
+
+    expect(response.status()).toBe(403);
+  });
+
   test.beforeEach(async ({ context }) => {
     await context.addCookies([
       {
@@ -139,7 +146,8 @@ test.describe("pedidos", () => {
     expect(await db.metricEvent.count({ where })).toBe(before);
   });
 
-  test("campanha mostra as vendas de quem abriu por um link compartilhado", async ({
+  test("campanha conta o banner, o link copiado e as vendas de quem abriu", async ({
+    context,
     page,
   }, testInfo) => {
     await db.storeSubscription.create({
@@ -163,18 +171,33 @@ test.describe("pedidos", () => {
 
       await expect(results).toContainText("Visitantes0");
 
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.getByRole("button", { name: "Copiar link da campanha" }).click();
+      await expect(page.getByText("Link da campanha copiado.")).toBeVisible();
+
+      const link = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+
+      expect(`${link.pathname}${link.search}`).toBe(`/${fixtures.firstSlug}?campaign=1`);
+
       const opened = page.waitForResponse(
         (response) =>
           response.url().endsWith("/events") &&
           (response.request().postData()?.includes("CAMPAIGN_VIEW") ?? false)
       );
 
-      await addCookieToCart(page, `/${fixtures.firstSlug}?campaign=1`);
+      await addCookieToCart(page, `${link.pathname}${link.search}`);
       expect((await opened).status()).toBe(204);
       await sendCart(page);
       await expect.poll(() => db.order.count({ where })).toBe(1);
       await db.order.updateMany({ where, data: { status: "CONFIRMED", finalCents: 1800 } });
+      await page.goto(`/${fixtures.firstSlug}`);
+      await page.getByRole("link", { name: "Ver produtos" }).click();
+      await expect(page).toHaveURL(/campaign=1/);
+      await expect
+        .poll(() => db.metricEvent.count({ where: { ...where, type: "BANNER_CLICK" } }))
+        .toBe(1);
       await page.goto("/admin/promotions");
+      await expect(results).toContainText("Cliques no banner1");
       await expect(results).toContainText("Visitantes1");
       await expect(results).toContainText("Cliques no WhatsApp1");
       await expect(results).toContainText("Pedidos11 confirmado");
@@ -183,6 +206,7 @@ test.describe("pedidos", () => {
       await page.screenshot({ path: testInfo.outputPath("campanha.png") });
     } finally {
       await db.promotionCampaign.deleteMany({ where });
+      await db.metricEvent.deleteMany({ where: { ...where, type: "BANNER_CLICK" } });
     }
   });
 

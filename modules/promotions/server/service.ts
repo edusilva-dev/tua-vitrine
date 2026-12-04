@@ -151,6 +151,10 @@ export async function getPromotionResults(
 
   if (!entitlements.canUsePromotionCampaign || !campaign?.startedAt) return null;
 
+  const period = {
+    gte: campaign.startedAt,
+    ...(campaign.endedAt ? { lt: campaign.endedAt } : {}),
+  };
   const openings = Prisma.sql`
     SELECT "sessionId", "occurredAt"
     FROM "MetricEvent"
@@ -167,7 +171,10 @@ export async function getPromotionResults(
         AND ${date} < openings."occurredAt" + make_interval(hours => ${CAMPAIGN_ATTRIBUTION_HOURS}::int)
     )
   `;
-  const [events, orders] = await Promise.all([
+  const [bannerClicks, events, orders] = await Promise.all([
+    db.metricEvent.count({
+      where: { storeId: context.storeId, type: "BANNER_CLICK", occurredAt: period },
+    }),
     db.$queryRaw<
       Pick<PromotionResultsDTO, "visitors" | "productViews" | "whatsappClicks">[]
     >(Prisma.sql`
@@ -202,6 +209,7 @@ export async function getPromotionResults(
   return {
     startedAt: campaign.startedAt.toISOString(),
     endedAt: campaign.endedAt?.toISOString() ?? null,
+    bannerClicks,
     visitors: events[0]?.visitors ?? 0,
     productViews: events[0]?.productViews ?? 0,
     whatsappClicks: events[0]?.whatsappClicks ?? 0,

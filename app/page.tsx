@@ -330,7 +330,7 @@ export default function Home() {
                 >
                   {plan.popular ? (
                     <span className="absolute right-6 top-6 rounded-full bg-brand-lime px-3 py-1 text-[10px] font-semibold tracking-wider text-brand-forest">
-                      MAIS ESCOLHIDO
+                      RECOMENDADO
                     </span>
                   ) : null}
                   <CardHeader className="p-7 pb-5 sm:p-8 sm:pb-5">

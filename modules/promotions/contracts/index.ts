@@ -36,6 +36,7 @@ export const CAMPAIGN_ATTRIBUTION_HOURS = 24;
 export type PromotionResultsDTO = {
   startedAt: string;
   endedAt: string | null;
+  bannerClicks: number;
   visitors: number;
   productViews: number;
   whatsappClicks: number;

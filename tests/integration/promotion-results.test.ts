@@ -126,6 +126,10 @@ test("atribui à campanha somente o que veio até 24 horas depois da abertura", 
   await db.metricEvent.createMany({
     data: [
       event(visitor, "PRODUCT_VIEW", 0.5),
+      event(visitor, "BANNER_CLICK", -1),
+      event(visitor, "BANNER_CLICK", 1),
+      event(visitor, "BANNER_CLICK", 2),
+      event(direct, "BANNER_CLICK", 5, otherStore),
       event(visitor, "CAMPAIGN_VIEW", 1),
       event(visitor, "CAMPAIGN_VIEW", 2),
       event(visitor, "PRODUCT_VIEW", 2),
@@ -151,6 +155,7 @@ test("atribui à campanha somente o que veio até 24 horas depois da abertura", 
   expect(await getPromotionResults(store)).toEqual({
     startedAt: start.toISOString(),
     endedAt: null,
+    bannerClicks: 2,
     visitors: 2,
     productViews: 1,
     whatsappClicks: 1,
@@ -169,9 +174,12 @@ test("editar mantém a contagem, desativar encerra e ativar de novo recomeça", 
   });
 
   await savePromotionCampaign(store, { ...campaign, active: false }, at(40));
-  await db.metricEvent.create({ data: event(direct, "CAMPAIGN_VIEW", 41) });
+  await db.metricEvent.createMany({
+    data: [event(direct, "CAMPAIGN_VIEW", 41), event(direct, "BANNER_CLICK", 41)],
+  });
   expect(await getPromotionResults(store)).toMatchObject({
     endedAt: at(40).toISOString(),
+    bannerClicks: 2,
     visitors: 2,
     orders: 3,
   });
@@ -186,7 +194,8 @@ test("editar mantém a contagem, desativar encerra e ativar de novo recomeça", 
   });
 
   await recordEvent(store, direct, { eventId: randomUUID(), type: "CAMPAIGN_VIEW" });
-  expect(await getPromotionResults(store)).toMatchObject({ visitors: 1 });
+  await recordEvent(store, direct, { eventId: randomUUID(), type: "BANNER_CLICK" });
+  expect(await getPromotionResults(store)).toMatchObject({ visitors: 1, bannerClicks: 1 });
 });
 
 test("os resultados exigem o plano Profissional", async () => {
