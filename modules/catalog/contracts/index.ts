@@ -128,6 +128,9 @@ export type ProductDTO = {
   updatedAt: string;
 };
 
+// O maior plano tem 1.000 produtos (42 páginas); acima disso a lista só fica vazia.
+export const MAX_PRODUCT_PAGE = 1_000;
+
 export type ProductListDTO = {
   data: ProductDTO[];
   pagination: { page: number; pageSize: number; total: number; totalPages: number };

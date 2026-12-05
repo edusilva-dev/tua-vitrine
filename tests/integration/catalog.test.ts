@@ -411,6 +411,14 @@ describe("Catálogo e isolamento real PostgreSQL", () => {
       })
     ).rejects.toThrow();
   });
+  test("página fora do alcance devolve lista vazia em vez de erro", async () => {
+    for (const page of [1e30, Number.MAX_SAFE_INTEGER, 1_001]) {
+      const result = await listProducts({ storeId }, { page }, { publishedOnly: true });
+
+      expect(result.data).toEqual([]);
+      expect(result.pagination.page).toBe(1_000);
+    }
+  });
   test("preço negativo é rejeitado pelo banco", async () => {
     const product = await saveProduct({ storeId }, input("Preço"));
 

@@ -5,6 +5,7 @@ import {
   setAdminContext,
 } from "@/lib/server/context";
 import { AppError, handle, jsonBody } from "@/lib/server/http";
+import { refreshStorefront } from "@/modules/storefront/server/cache";
 import { saveIdentity } from "@/modules/stores/server/service";
 
 export async function PUT(request: Request) {
@@ -22,6 +23,7 @@ export async function PUT(request: Request) {
     const store = await saveIdentity(context, await jsonBody(request), userId ?? undefined);
 
     await setAdminContext(store.id);
+    await refreshStorefront({ storeId: store.id });
 
     return Response.json({ data: store });
   });

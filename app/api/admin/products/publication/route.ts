@@ -2,6 +2,7 @@ import { z } from "zod";
 import { assertAdminAccess, getAdminContext } from "@/lib/server/context";
 import { handle, jsonBody } from "@/lib/server/http";
 import { listPublicationChoices, selectPublishedProducts } from "@/modules/catalog/server/service";
+import { refreshStorefront } from "@/modules/storefront/server/cache";
 
 export async function GET() {
   return handle(async () => {
@@ -18,7 +19,10 @@ export async function PUT(request: Request) {
       .object({ productIds: z.array(z.string().uuid()).max(1000) })
       .parse(await jsonBody(request));
 
-    await selectPublishedProducts(await getAdminContext(), productIds);
+    const context = await getAdminContext();
+
+    await selectPublishedProducts(context, productIds);
+    await refreshStorefront(context);
 
     return Response.json({ data: { updated: true } });
   });
