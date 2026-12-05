@@ -17,5 +17,5 @@ O feedback sobre a plataforma é persistido mesmo sem um e-mail de suporte confi
 `SUPPORT_EMAIL` está presente, uma cópia é enviada para a equipe; falha no e-mail não descarta o
 registro salvo.
 
-As APIs públicas exigem mesma origem, usam sessão anônima e aplicam limite por minuto. Consultas do
+As APIs públicas exigem mesma origem, usam sessão anônima e aplicam limite por minuto e por IP. Consultas do
 painel sempre usam `StoreContext`, impedindo leitura cruzada entre lojas.
