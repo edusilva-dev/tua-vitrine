@@ -22,6 +22,24 @@ configuração de servidor, portanto as URLs absolutas não são congeladas no b
   base. A paginação sem filtros mantém `?page=N` no canonical.
 - Lojas fora de `ACTIVE` não geram metadados e continuam retornando 404.
 
+## Guias de catálogo digital
+
+`/catalogo-digital` e `/catalogo-digital/{guia}` são páginas públicas feitas para buscas específicas
+(semijoias, artesanato, loja de roupas e WhatsApp). O conteúdo fica em `modules/landing/guides.ts`;
+limites e preços vêm de `modules/billing/contracts`.
+
+- Cada guia precisa de conteúdo próprio e útil para aquele ramo. Não crie páginas trocando só o nome
+  do nicho: o Google pode tratá-las como spam.
+- Dados externos têm fonte ou data. Lojas de exemplo são fictícias e identificadas assim; uma loja
+  real só entra com autorização do lojista.
+- Descreva também o que o produto não faz (pagamento, frete e estoque). Se isso mudar, revise os guias.
+- Um guia novo entra em `nicheGuides` e em `landingPages` (`modules/landing/pages.ts`). O sitemap, os
+  links da landing e os links entre guias são atualizados a partir da lista.
+- Ao revisar o texto, atualize `updatedAt`, usado como `lastModified` no sitemap.
+- O slug `catalogo-digital` é reservado e não pode ser usado por lojas.
+- `landing_page_viewed` e `landing_cta_clicked` levam `page`, um valor controlado que permite comparar
+  as páginas sem enviar a URL.
+
 ## Links de produto
 
 Cada produto publicado tem a URL `/{slug}?produto={id}`. O nome no card é um link real para essa
@@ -49,7 +67,7 @@ visitas como origem `campaign`.
 
 ## Sitemap e robots
 
-- `/sitemap.xml` lista a landing e todas as lojas `ACTIVE`, com `lastModified` da loja.
+- `/sitemap.xml` lista a landing, os guias e todas as lojas `ACTIVE`, com `lastModified` da loja.
 - `/robots.txt` libera a vitrine e bloqueia painel, Super Admin, API, `/vitrine` e o túnel do
   Sentry. Os bloqueios usam `$` ou `/` no fim para não atingir lojas cujo slug comece com o mesmo
   prefixo.
