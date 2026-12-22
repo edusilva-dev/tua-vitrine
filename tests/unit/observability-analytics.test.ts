@@ -33,8 +33,9 @@ const context = {
 };
 
 const validInputs = {
-  landingPageViewed: { source: "organic" },
+  landingPageViewed: { page: "semijoias", source: "organic" },
   landingCtaClicked: {
+    page: "home",
     source: "campaign",
     cta: "start_trial",
     location: "pricing",
@@ -109,6 +110,7 @@ describe("contrato de analytics", () => {
         environment: "staging",
         release: "0123456789abcdef",
         surface: "landing",
+        page: "home",
         source: "campaign",
         cta: "start_trial",
         location: "pricing",
@@ -162,7 +164,7 @@ describe("contrato de analytics", () => {
     ).toThrow();
     expect(() =>
       analyticsEvents.landingCtaClicked(
-        { source: "direct", cta: "create_store", location: "pricing" },
+        { page: "home", source: "direct", cta: "create_store", location: "pricing" },
         context
       )
     ).toThrow();

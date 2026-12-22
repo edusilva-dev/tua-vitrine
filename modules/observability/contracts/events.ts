@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { landingPages } from "@/modules/landing/pages";
 
 export const analyticsEnvironmentSchema = z.enum(["development", "staging", "production"]);
 
@@ -26,6 +27,7 @@ export const analyticsSourceSchema = z.enum([
 const internalIdSchema = z.string().uuid();
 const countSchema = z.number().int().nonnegative();
 const landingSourceSchema = z.enum(["direct", "organic", "social", "referral", "campaign"]);
+const landingPageSchema = z.enum(landingPages);
 
 export const analyticsStoreGroupInputSchema = z
   .object({
@@ -60,12 +62,14 @@ export function createAnalyticsStoreGroup(input: AnalyticsStoreGroupInput) {
 
 export const landingPageViewedInputSchema = z
   .object({
+    page: landingPageSchema,
     source: landingSourceSchema,
   })
   .strict();
 
 export const landingCtaClickedInputSchema = z
   .object({
+    page: landingPageSchema,
     source: landingSourceSchema,
     cta: z.enum(["start_free", "create_store", "start_trial"]),
     location: z.enum(["header", "hero", "pricing", "final_cta", "footer"]),
@@ -211,11 +215,13 @@ const commonEventSchema = z
 export const analyticsEventSchemas = {
   landing_page_viewed: commonEventSchema.extend({
     surface: z.literal("landing"),
+    page: landingPageSchema,
     source: landingSourceSchema,
   }),
   landing_cta_clicked: commonEventSchema
     .extend({
       surface: z.literal("landing"),
+      page: landingPageSchema,
       source: landingSourceSchema,
       cta: z.enum(["start_free", "create_store", "start_trial"]),
       location: z.enum(["header", "hero", "pricing", "final_cta", "footer"]),
@@ -353,6 +359,7 @@ export const analyticsEvents = {
 
     return validateEvent("landing_page_viewed", {
       ...common(context, "landing", value.source),
+      page: value.page,
     });
   },
   landingCtaClicked(input: LandingCtaClickedInput, context: AnalyticsRuntimeContext) {
@@ -360,6 +367,7 @@ export const analyticsEvents = {
 
     return validateEvent("landing_cta_clicked", {
       ...common(context, "landing", value.source),
+      page: value.page,
       cta: value.cta,
       location: value.location,
       ...(value.selectedPlan ? { selected_plan: value.selectedPlan } : {}),
