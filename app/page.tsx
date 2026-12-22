@@ -14,6 +14,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { HOME_TITLE } from "@/lib/brand";
+import { getEnv } from "@/lib/server/env";
+import { buildOrganizationJsonLd, serializeJsonLd } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
 import { GuideLinks } from "@/modules/landing/components/guide-links";
 import { SiteFooter } from "@/modules/landing/components/site-footer";
@@ -105,8 +107,15 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
+  const organizationJsonLd = serializeJsonLd(buildOrganizationJsonLd(getEnv().APP_URL));
+
   return (
     <div className="min-h-svh overflow-hidden bg-background text-foreground">
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD gerado por nós, com "<" escapado.
+        dangerouslySetInnerHTML={{ __html: organizationJsonLd }}
+      />
       <LandingAnalytics page="home" />
       <SiteHeader />
       <main>
