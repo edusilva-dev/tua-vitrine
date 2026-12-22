@@ -38,7 +38,7 @@ test("oferece navegação adequada ao tamanho da tela", async ({ context, page }
     const mobileNavigation = dialog.getByRole("navigation", { name: "Menu principal" });
     const links = mobileNavigation.getByRole("link");
 
-    await expect(links).toHaveCount(7);
+    await expect(links).toHaveCount(8);
     await expect(mobileNavigation.getByRole("link", { name: "Suporte" })).toHaveAttribute(
       "aria-current",
       "page"

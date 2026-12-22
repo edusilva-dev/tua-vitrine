@@ -6,6 +6,7 @@ import {
   Check,
   Heart,
   ListFilter,
+  MapPin,
   MessageCircle,
   MessageSquareHeart,
   Search,
@@ -45,6 +46,7 @@ import { StorefrontFeedbackDialog } from "@/modules/feedback/components/storefro
 import { analytics } from "@/modules/observability/client/analytics";
 import type { PublicPromotionCampaignDTO } from "@/modules/promotions/contracts";
 import type { StoreDTO } from "@/modules/stores/contracts";
+import { storeRegion } from "@/modules/stores/profile";
 import { PRODUCT_QUERY_PARAM, productHref } from "../product-link";
 import { type CartLine, lineKey } from "../selection";
 import { useSelections } from "../use-selections";
@@ -52,6 +54,7 @@ import { whatsappLink } from "../whatsapp";
 import { CartSheet } from "./cart-sheet";
 import { ProductDetail } from "./product-detail";
 import { ProductGallery } from "./product-gallery";
+import { StoreLocation } from "./store-location";
 
 const FREE_BRANDING_HREF = "/?utm_source=vitrine&utm_medium=selo_free&utm_campaign=criado_com";
 
@@ -97,6 +100,8 @@ export function Storefront({
   const [search, setSearch] = useState(filters.q ?? "");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const impression = useRef<string | null>(null);
+  const firstEvent = useRef<Promise<unknown>>(Promise.resolve());
+  const campaignViewed = useRef(false);
   const catalogViewed = useRef(false);
   const sharedProductViewed = useRef(false);
   const favoriteIds = selection.likes.join(",");
@@ -138,6 +143,7 @@ export function Storefront({
   ) {
     if (preview) return;
 
+    void track("WHATSAPP_CLICK");
     analytics.whatsappClicked({
       storeId: store.id,
       location,
@@ -174,11 +180,14 @@ export function Storefront({
   }, [basePath, filters, promotionActive, router, search]);
 
   async function track(
-    type: "STORE_VIEW" | "PRODUCT_VIEW",
+    type: "PRODUCT_VIEW" | "WHATSAPP_CLICK" | "CAMPAIGN_VIEW" | "BANNER_CLICK",
     productId?: string,
     eventId = crypto.randomUUID()
   ) {
     if (preview) return;
+
+    // A primeira visita cria a sessão anônima; enviar junto com ela abriria duas sessões.
+    await firstEvent.current;
 
     const payload = JSON.stringify({ eventId, type, ...(productId ? { productId } : {}) });
 
@@ -188,6 +197,8 @@ export function Storefront({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: payload,
+          // O clique no WhatsApp sai da página antes de a resposta chegar.
+          keepalive: true,
         });
 
         if (response.ok || response.status < 500) return;
@@ -205,12 +216,22 @@ export function Storefront({
     impression.current = eventId;
     const payload = JSON.stringify({ eventId, type: "STORE_VIEW" });
 
-    void fetch(`/api/stores/${store.slug}/events`, {
+    firstEvent.current = fetch(`/api/stores/${store.slug}/events`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: payload,
     }).catch(() => undefined);
   }, [preview, store.slug]);
+
+  useEffect(() => {
+    if (campaignViewed.current === promotionActive) return;
+
+    campaignViewed.current = promotionActive;
+
+    if (!promotionActive) return;
+
+    void track("CAMPAIGN_VIEW");
+  });
 
   useEffect(() => {
     if (!favoritesOnly) return;
@@ -300,14 +321,20 @@ export function Storefront({
       return;
     }
 
+    // Favoritos e links diretos podem mostrar, na página da campanha, produtos de fora dela.
+    const fromCampaign =
+      existing?.fromCampaign ||
+      (promotionActive && promotion?.productIds.includes(line.productId)) ||
+      false;
+
     selection.setCart(
       existing
         ? selection.cart.map((item) =>
             lineKey(item) === lineKey(line)
-              ? { ...item, quantity: Math.min(99, item.quantity + line.quantity) }
+              ? { ...item, quantity: Math.min(99, item.quantity + line.quantity), fromCampaign }
               : item
           )
-        : [...selection.cart, line]
+        : [...selection.cart, { ...line, fromCampaign }]
     );
     toast.success("Produto adicionado ao carrinho.");
   }
@@ -419,6 +446,15 @@ export function Storefront({
               Explore nossa seleção e fale direto com a gente. Suas escolhas, com um atendimento de
               verdade.
             </p>
+            {storeRegion(store) ? (
+              <a
+                href="#onde-encontrar"
+                className="relative mt-4 flex w-fit max-w-full items-start gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
+              >
+                <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{storeRegion(store)}</span>
+              </a>
+            ) : null}
             {store.whatsapp ? (
               <Button variant="outline" className="relative mt-6 bg-background" asChild>
                 <a
@@ -456,7 +492,10 @@ export function Storefront({
                     className="mt-5 bg-background text-foreground hover:bg-background/90"
                     asChild
                   >
-                    <Link href={`${basePath}?campaign=1`}>
+                    <Link
+                      href={`${basePath}?campaign=1`}
+                      onClick={() => void track("BANNER_CLICK")}
+                    >
                       {promotion.ctaLabel}
                       <ArrowRight />
                     </Link>
@@ -880,6 +919,7 @@ export function Storefront({
             </Button>
           </nav>
         ) : null}
+        <StoreLocation store={store} />
         <footer className="mt-16 flex flex-col items-center gap-3 border-t pt-8 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <Check className="size-3" />
@@ -906,7 +946,7 @@ export function Storefront({
             >
               Criado com{" "}
               <span className="font-semibold text-foreground">
-                Tua <span className="text-primary">Vitrine</span>
+                tua <span className="text-primary">vitrine</span>
               </span>
               <span className="sr-only"> (abre em nova aba)</span>
             </a>
@@ -932,6 +972,7 @@ export function Storefront({
         cart={selection.cart}
         setCart={selection.setCart}
         store={store}
+        preview={preview}
         onWhatsapp={(cartSize) => trackWhatsapp("cart", undefined, cartSize)}
       />
     </div>

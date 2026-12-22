@@ -13,7 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,10 @@ import {
   storeSettingsSchema,
 } from "@/modules/stores/contracts";
 import { formatWhatsapp } from "@/modules/stores/phone";
+import { formatPostalCode, storeSegments } from "@/modules/stores/profile";
+import { OptionSelect } from "./option-select";
+import { StoreProfileSection } from "./store-profile-section";
+import { TextField } from "./text-field";
 
 function TemplatePreview({ template }: { template: "grid" | "list" }) {
   if (template === "grid") {
@@ -151,6 +155,18 @@ export function StoreSettings({
       catalogGrouping: store.catalogGrouping,
       logoAssetId: store.logo?.id ?? null,
       customization: store.customization,
+      segment: store.segment,
+      state: store.state,
+      city: store.city,
+      neighborhood: store.neighborhood,
+      postalCode: formatPostalCode(store.postalCode),
+      addressLine: store.addressLine,
+      addressNumber: store.addressNumber,
+      addressComplement: store.addressComplement,
+      showFullAddress: store.showFullAddress,
+      businessHours: store.businessHours,
+      instagram: store.instagram,
+      directoryOptIn: store.directoryOptIn,
     },
   });
   const template = form.watch("template");
@@ -312,13 +328,29 @@ export function StoreSettings({
                   <p className="field-error">Informe o nome da loja.</p>
                 )}
               </div>
+              <Controller
+                control={form.control}
+                name="segment"
+                render={({ field, fieldState }) => (
+                  <OptionSelect
+                    id="settings-segment"
+                    label="O que sua loja vende"
+                    placeholder="Escolha uma opção"
+                    options={storeSegments}
+                    value={field.value}
+                    onChange={field.onChange}
+                    ref={field.ref}
+                    error={fieldState.error?.message}
+                  />
+                )}
+              />
               <div>
                 <Label htmlFor="settings-tagline">Uma frase sobre sua marca</Label>
                 <Textarea
                   id="settings-tagline"
                   className="mt-2"
                   placeholder="Feito com carinho, escolhido para você."
-                  disabled={!entitlements.canUseFullCustomization}
+                  disabled={!entitlements.canCustomizeAppearance}
                   maxLength={160}
                   {...form.register("customization.tagline")}
                 />
@@ -348,8 +380,17 @@ export function StoreSettings({
                   <p className="field-error">{form.formState.errors.whatsapp.message}</p>
                 )}
               </div>
+              <TextField
+                id="settings-instagram"
+                label="Instagram (opcional)"
+                placeholder="@sualoja"
+                maxLength={120}
+                error={form.formState.errors.instagram?.message}
+                {...form.register("instagram")}
+              />
             </div>
           </section>
+          <StoreProfileSection form={form} />
           <section className="rounded-xl border bg-card p-6">
             <h2 className="mb-2 font-semibold">Um toque da sua personalidade</h2>
             <p className="mb-5 text-xs text-muted-foreground">
@@ -365,7 +406,7 @@ export function StoreSettings({
                   form.setValue("primaryColor", event.target.value, { shouldDirty: true })
                 }
                 className="size-11 shrink-0 cursor-pointer overflow-hidden rounded-full border-0 p-0 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0"
-                disabled={!entitlements.canCustomizeColors}
+                disabled={!entitlements.canCustomizeAppearance}
               />
               <Input
                 aria-label="Código hexadecimal da cor"
@@ -374,14 +415,9 @@ export function StoreSettings({
                   form.setValue("primaryColor", event.target.value, { shouldDirty: true })
                 }
                 className="max-w-36 font-mono"
-                disabled={!entitlements.canCustomizeColors}
+                disabled={!entitlements.canCustomizeAppearance}
               />
             </div>
-            {!entitlements.canCustomizeColors ? (
-              <p className="mt-2 text-xs text-muted-foreground">
-                Cores estão disponíveis a partir do plano Essencial.
-              </p>
-            ) : null}
             {form.formState.errors.primaryColor && (
               <p className="field-error">Use uma cor hexadecimal, como #245c60.</p>
             )}
@@ -398,19 +434,18 @@ export function StoreSettings({
                   description: "Mostra cada produto em uma linha, com foto e detalhes lado a lado.",
                 },
               ].map(({ value, title, description }) => {
-                const requiresProfessional =
-                  value === "list" && !entitlements.canUseFullCustomization;
+                const requiresUpgrade = value === "list" && !entitlements.canCustomizeAppearance;
 
                 return (
                   <button
                     key={value}
                     type="button"
-                    disabled={requiresProfessional}
+                    disabled={requiresUpgrade}
                     aria-pressed={template === value}
                     onClick={() => form.setValue("template", value, { shouldDirty: true })}
                     className={cn(
                       "flex min-w-0 flex-col rounded-xl border p-4 text-left transition-colors",
-                      requiresProfessional && "cursor-not-allowed opacity-65",
+                      requiresUpgrade && "cursor-not-allowed opacity-65",
                       template === value
                         ? "border-primary bg-primary/5 ring-1 ring-primary"
                         : "hover:bg-muted"
@@ -421,18 +456,18 @@ export function StoreSettings({
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                       {description}
                     </p>
-                    {requiresProfessional ? (
+                    {requiresUpgrade ? (
                       <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
-                        <LockKeyhole aria-hidden="true" size={13} /> Plano Profissional
+                        <LockKeyhole aria-hidden="true" size={13} /> Plano Essencial
                       </span>
                     ) : null}
                   </button>
                 );
               })}
             </fieldset>
-            {!entitlements.canUseFullCustomization ? (
+            {!entitlements.canCustomizeAppearance ? (
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                O modelo em lista faz parte da personalização completa do plano Profissional.{" "}
+                Cor, frase e modelo em lista estão disponíveis a partir do plano Essencial.{" "}
                 <Link
                   className="font-medium text-primary underline-offset-4 hover:underline"
                   href="/admin/billing"
@@ -609,8 +644,7 @@ export function StoreSettings({
               </Button>
             )}
             <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-              Neste protótipo, o link usa o endereço local configurado. Publique a loja em um
-              domínio acessível antes de imprimir.
+              Antes de imprimir, aponte a câmera do celular e confira se sua vitrine abre.
             </p>
           </section>
         </aside>

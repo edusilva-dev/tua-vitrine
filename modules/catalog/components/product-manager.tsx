@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { CurrencyInput } from "@/components/currency-input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,46 +64,6 @@ const emptyProduct: ProductInput = {
   variations: [],
   variants: [],
 };
-
-function centsFromCurrencyInput(value: string): number {
-  const digits = value.replace(/\D/g, "");
-
-  if (!digits) return 0;
-
-  return Math.min(Number(digits), 999999999);
-}
-
-function CurrencyInput({
-  id,
-  value,
-  onChange,
-  invalid,
-  optional = false,
-}: {
-  id: string;
-  value: number | null | undefined;
-  onChange: (value: number | null) => void;
-  invalid?: boolean;
-  optional?: boolean;
-}) {
-  return (
-    <Input
-      id={id}
-      type="text"
-      inputMode="numeric"
-      autoComplete="off"
-      className="mt-2"
-      value={value == null ? "" : money(value)}
-      placeholder={optional ? "Sem desconto" : undefined}
-      onChange={(event) => {
-        const digits = event.target.value.replace(/\D/g, "");
-
-        onChange(optional && !digits ? null : centsFromCurrencyInput(event.target.value));
-      }}
-      aria-invalid={invalid}
-    />
-  );
-}
 
 export function ProductForm({
   product,

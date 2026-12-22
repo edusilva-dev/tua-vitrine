@@ -18,13 +18,16 @@ import {
 import "server-only";
 import { assetUrl } from "@/lib/server/storage-adapter";
 import {
+  brazilianStateSchema,
   customizationSchema,
   type StoreDTO,
   storeCreationSchema,
   storeIdentitySchema,
+  storeSegmentSchema,
   storeSettingsSchema,
   whatsappSchema,
 } from "../contracts";
+import { withPublicAddress } from "../profile";
 import { storeRepository } from "./repository";
 
 const DEFAULT_PRIMARY_COLOR = "#2563eb";
@@ -34,13 +37,13 @@ export function effectiveStoreAppearance(store: Store, entitlements: Entitlement
   const customization = customizationSchema.safeParse(store.customization);
 
   return {
-    primaryColor: entitlements.canCustomizeColors ? store.primaryColor : DEFAULT_PRIMARY_COLOR,
+    primaryColor: entitlements.canCustomizeAppearance ? store.primaryColor : DEFAULT_PRIMARY_COLOR,
     template:
-      entitlements.canUseFullCustomization && store.template === "list"
+      entitlements.canCustomizeAppearance && store.template === "list"
         ? ("list" as const)
         : ("grid" as const),
     customization:
-      entitlements.canUseFullCustomization && customization.success
+      entitlements.canCustomizeAppearance && customization.success
         ? customization.data
         : DEFAULT_CUSTOMIZATION,
   };
@@ -65,6 +68,18 @@ export async function toStoreDTO(store: Store): Promise<StoreDTO> {
     catalogGrouping:
       store.catalogGrouping === "sections" ? ("sections" as const) : ("continuous" as const),
     ...appearance,
+    segment: storeSegmentSchema.nullable().catch(null).parse(store.segment),
+    state: brazilianStateSchema.nullable().catch(null).parse(store.state),
+    city: store.city,
+    neighborhood: store.neighborhood,
+    postalCode: store.postalCode,
+    addressLine: store.addressLine,
+    addressNumber: store.addressNumber,
+    addressComplement: store.addressComplement,
+    showFullAddress: store.showFullAddress,
+    businessHours: store.businessHours,
+    instagram: store.instagram,
+    directoryOptIn: store.directoryOptIn,
     logo: logo
       ? { id: logo.id, url: assetUrl(logo), width: logo.width, height: logo.height }
       : null,
@@ -96,7 +111,7 @@ export async function listAccessibleStores(): Promise<StoreDTO[]> {
 export async function getStoreBySlug(slug: string): Promise<StoreDTO | null> {
   const store = await storeRepository.bySlug(slug);
 
-  return store?.status === "ACTIVE" ? toStoreDTO(store) : null;
+  return store?.status === "ACTIVE" ? withPublicAddress(await toStoreDTO(store)) : null;
 }
 
 export function listPublicStoreSlugs(): Promise<{ slug: string; updatedAt: Date }[]> {
@@ -152,7 +167,18 @@ export async function saveIdentity(
           })
         : null;
 
-      if (!ownerId || member?.role === "OWNER") return toStoreDTO(existing);
+      if (!ownerId || member?.role === "OWNER")
+        return toStoreDTO(
+          await db.store.update({
+            where: { id: existing.id },
+            data: {
+              segment: values.segment,
+              state: values.state,
+              city: values.city,
+              postalCode: values.postalCode,
+            },
+          })
+        );
     }
 
     if (ownerId && (await db.storeMember.findFirst({ where: { userId: ownerId } })))
@@ -182,16 +208,12 @@ export async function saveWhatsapp(context: StoreContext, input: unknown): Promi
 }
 
 export async function saveSettings(context: StoreContext, input: unknown): Promise<StoreDTO> {
-  const values = storeSettingsSchema.parse(input);
+  const { primaryColor, template, customization, ...values } = storeSettingsSchema.parse(input);
   const entitlements = await getEntitlements(context);
-
+  // Sem permissão, a aparência salva fica guardada para quando o lojista voltar a um plano pago.
   const settings = {
     ...values,
-    primaryColor: entitlements.canCustomizeColors ? values.primaryColor : DEFAULT_PRIMARY_COLOR,
-    template: entitlements.canUseFullCustomization ? values.template : "grid",
-    customization: entitlements.canUseFullCustomization
-      ? values.customization
-      : DEFAULT_CUSTOMIZATION,
+    ...(entitlements.canCustomizeAppearance ? { primaryColor, template, customization } : {}),
   };
 
   if (

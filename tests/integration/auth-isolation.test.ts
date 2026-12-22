@@ -4,6 +4,7 @@ import { resolveMemberStore } from "@/lib/server/context";
 import { db } from "@/lib/server/db";
 import { createStore, getStoreBySlug, saveIdentity } from "@/modules/stores/server/service";
 import { createMerchantLifecycleRecorder } from "../helpers/merchant-lifecycle";
+import { storeIdentity } from "../helpers/store-profile";
 
 const database = new URL(process.env.DATABASE_URL ?? "http://invalid");
 
@@ -39,18 +40,25 @@ beforeAll(async () => {
       },
     ],
   });
-  const first = await createStore({ name: "Owned draft", slug: `owned-${prefix}` }, firstUserId);
+  const first = await createStore(
+    { ...storeIdentity, name: "Owned draft", slug: `owned-${prefix}` },
+    firstUserId
+  );
 
   ownedStoreId = first.id;
   stores.push(first.id);
   const second = await createStore(
-    { name: "Other draft", slug: `foreign-${prefix}` },
+    { ...storeIdentity, name: "Other draft", slug: `foreign-${prefix}` },
     secondUserId
   );
 
   foreignStoreId = second.id;
   stores.push(second.id);
-  const legacy = await createStore({ name: "Legacy draft", slug: `legacy-${prefix}` });
+  const legacy = await createStore({
+    ...storeIdentity,
+    name: "Legacy draft",
+    slug: `legacy-${prefix}`,
+  });
 
   legacyStoreId = legacy.id;
   stores.push(legacy.id);
@@ -73,10 +81,18 @@ test("membership resolves only owned stores, with no fallback for stale or forei
 
 test("onboarding cannot claim another owner's same-name draft or an unowned legacy store", async () => {
   await expect(
-    saveIdentity(null, { name: "Other draft", slug: `foreign-${prefix}` }, firstUserId)
+    saveIdentity(
+      null,
+      { ...storeIdentity, name: "Other draft", slug: `foreign-${prefix}` },
+      firstUserId
+    )
   ).rejects.toThrow();
   await expect(
-    saveIdentity(null, { name: "Legacy draft", slug: `legacy-${prefix}` }, firstUserId)
+    saveIdentity(
+      null,
+      { ...storeIdentity, name: "Legacy draft", slug: `legacy-${prefix}` },
+      firstUserId
+    )
   ).rejects.toThrow();
   expect(await db.storeMember.count({ where: { storeId: legacyStoreId } })).toBe(0);
   expect(
@@ -84,7 +100,7 @@ test("onboarding cannot claim another owner's same-name draft or an unowned lega
   ).toBe(0);
   const resumed = await saveIdentity(
     null,
-    { name: "Owned draft", slug: `owned-${prefix}` },
+    { ...storeIdentity, name: "Owned draft", slug: `owned-${prefix}` },
     firstUserId
   );
 
@@ -94,7 +110,9 @@ test("onboarding cannot claim another owner's same-name draft or an unowned lega
 test("store and ownership are created atomically, and a missing user rolls back creation", async () => {
   const slug = `rollback-${prefix}`;
 
-  await expect(createStore({ name: "Rollback", slug }, `missing-${prefix}`)).rejects.toThrow();
+  await expect(
+    createStore({ ...storeIdentity, name: "Rollback", slug }, `missing-${prefix}`)
+  ).rejects.toThrow();
   expect(await db.store.findUnique({ where: { slug } })).toBeNull();
   expect(
     await db.storeMember.findUnique({
@@ -118,7 +136,12 @@ test("a criação confirmada da loja preserva a identidade interna do lojista", 
 
   try {
     const store = await createStore(
-      { name: "Loja com evento", slug: `event-${prefix}`, signupPlan: "PROFESSIONAL" },
+      {
+        ...storeIdentity,
+        name: "Loja com evento",
+        slug: `event-${prefix}`,
+        signupPlan: "PROFESSIONAL",
+      },
       userId,
       { analytics: lifecycle.analytics }
     );
@@ -166,7 +189,9 @@ test("bloqueio impede o painel sem retirar a vitrine do ar", async () => {
 test("a conta não cria uma segunda loja e a revogação remove o acesso imediatamente", async () => {
   const slug = `second-${prefix}`;
 
-  await expect(createStore({ name: "Second", slug }, firstUserId)).rejects.toThrow();
+  await expect(
+    createStore({ ...storeIdentity, name: "Second", slug }, firstUserId)
+  ).rejects.toThrow();
   expect(await db.store.findUnique({ where: { slug } })).toBeNull();
   await expect(
     Promise.resolve(

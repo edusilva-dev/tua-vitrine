@@ -1,21 +1,27 @@
 import { redirect } from "next/navigation";
 import { getAdminContext } from "@/lib/server/context";
 import { getEntitlements } from "@/modules/billing/server/entitlements";
+import { PromotionLink } from "@/modules/promotions/components/promotion-link";
+import { PromotionResults } from "@/modules/promotions/components/promotion-results";
 import { PromotionSettings } from "@/modules/promotions/components/promotion-settings";
 import {
   getPromotionCampaign,
+  getPromotionResults,
   listPromotionProductChoices,
 } from "@/modules/promotions/server/service";
 import { getCurrentStore } from "@/modules/stores/server/service";
 
 export default async function PromotionsPage() {
-  if (!(await getCurrentStore())) redirect("/admin/onboarding");
+  const store = await getCurrentStore();
+
+  if (!store) redirect("/admin/onboarding");
 
   const context = await getAdminContext();
-  const [entitlements, campaign, products] = await Promise.all([
+  const [entitlements, campaign, products, results] = await Promise.all([
     getEntitlements(context),
     getPromotionCampaign(context),
     listPromotionProductChoices(context),
+    getPromotionResults(context),
   ]);
 
   return (
@@ -29,6 +35,12 @@ export default async function PromotionsPage() {
           Crie um destaque na sua vitrine e direcione seus clientes para uma seleção de produtos.
         </p>
       </header>
+
+      {entitlements.canUsePromotionCampaign && campaign?.active && store.status === "ACTIVE" ? (
+        <PromotionLink url={`${store.url}?campaign=1`} />
+      ) : null}
+
+      {results ? <PromotionResults results={results} /> : null}
 
       <PromotionSettings
         enabled={entitlements.canUsePromotionCampaign}

@@ -1,0 +1,10 @@
+ALTER TABLE "Store"
+  ADD COLUMN "segment" TEXT,
+  ADD COLUMN "state" TEXT,
+  ADD COLUMN "city" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "neighborhood" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "addressLine" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "showFullAddress" BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN "businessHours" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "instagram" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "directoryOptIn" BOOLEAN NOT NULL DEFAULT false;

@@ -12,12 +12,14 @@ import {
 } from "@/components/ui/chart";
 import type { MetricsDTO } from "../contracts";
 
-type MetricKey = "impressions" | "productViews";
+type MetricKey = "impressions" | "productViews" | "whatsappClicks";
 type ActiveMetric = MetricKey | "all";
 
+// Tons distantes entre si, do mais claro ao mais escuro conforme o cliente se aproxima da compra.
 const chartConfig = {
-  impressions: { label: "Visitas à vitrine", color: "var(--chart-1)" },
-  productViews: { label: "Produtos visualizados", color: "var(--chart-2)" },
+  impressions: { label: "Visitas à vitrine", color: "var(--chart-5)" },
+  productViews: { label: "Produtos vistos", color: "var(--chart-3)" },
+  whatsappClicks: { label: "Cliques no WhatsApp", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 function calculateGrowth(timeline: MetricsDTO["timeline"], key: MetricKey): number | null {
@@ -61,6 +63,8 @@ export function MetricsEvolutionChart({
   interval: MetricsDTO["period"]["interval"];
 }) {
   const [activeMetric, setActiveMetric] = useState<ActiveMetric>("all");
+  // Com muitos períodos, o espaço vai para as barras, que sumiriam em telas estreitas.
+  const dense = timeline.length > 14;
   const metrics = [
     {
       key: "impressions" as const,
@@ -73,6 +77,12 @@ export function MetricsEvolutionChart({
       label: "Produtos vistos",
       total: timeline.reduce((total, item) => total + item.productViews, 0),
       growth: calculateGrowth(timeline, "productViews"),
+    },
+    {
+      key: "whatsappClicks" as const,
+      label: "Cliques no WhatsApp",
+      total: timeline.reduce((total, item) => total + item.whatsappClicks, 0),
+      growth: calculateGrowth(timeline, "whatsappClicks"),
     },
   ];
 
@@ -90,7 +100,7 @@ export function MetricsEvolutionChart({
         </p>
       </div>
 
-      <div className="mt-5 grid gap-2 sm:grid-cols-2">
+      <div className="mt-5 grid gap-2 sm:grid-cols-3">
         {metrics.map((metric) => {
           const focused = activeMetric === metric.key;
           const visible = activeMetric === "all" || focused;
@@ -108,7 +118,7 @@ export function MetricsEvolutionChart({
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span
                     className="size-2.5 rounded-full"
-                    style={{ backgroundColor: `var(--color-${metric.key})` }}
+                    style={{ backgroundColor: chartConfig[metric.key].color }}
                   />
                   {metric.label}
                 </span>
@@ -128,8 +138,8 @@ export function MetricsEvolutionChart({
         <BarChart
           data={timeline}
           margin={{ left: -14, right: 12, top: 8 }}
-          barCategoryGap="24%"
-          barGap={4}
+          barCategoryGap={dense ? "12%" : "24%"}
+          barGap={dense ? 0 : 2}
           accessibilityLayer
         >
           <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -144,7 +154,10 @@ export function MetricsEvolutionChart({
           <ChartTooltip
             cursor={{ fill: "var(--muted)", opacity: 0.65 }}
             content={
-              <ChartTooltipContent labelFormatter={(label) => `Período: ${String(label)}`} />
+              <ChartTooltipContent
+                className="min-w-48"
+                labelFormatter={(label) => `Período: ${String(label)}`}
+              />
             }
           />
           {(activeMetric === "all" || activeMetric === "impressions") && (
@@ -160,6 +173,15 @@ export function MetricsEvolutionChart({
             <Bar
               dataKey="productViews"
               fill="var(--color-productViews)"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={38}
+              activeBar={{ fillOpacity: 0.75 }}
+            />
+          )}
+          {(activeMetric === "all" || activeMetric === "whatsappClicks") && (
+            <Bar
+              dataKey="whatsappClicks"
+              fill="var(--color-whatsappClicks)"
               radius={[6, 6, 0, 0]}
               maxBarSize={38}
               activeBar={{ fillOpacity: 0.75 }}

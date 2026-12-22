@@ -50,7 +50,7 @@ const plans = [
     slug: "free",
     analyticsPlan: "FREE",
     price: "0",
-    description: "Para conhecer a Tua Vitrine e colocar seus primeiros produtos no ar.",
+    description: "Para conhecer a tua vitrine e colocar seus primeiros produtos no ar.",
     features: [
       "Até 10 produtos",
       "Pedidos pelo WhatsApp",
@@ -64,12 +64,12 @@ const plans = [
     slug: "essencial",
     analyticsPlan: "ESSENTIAL",
     price: "19",
-    description: "Para ganhar tempo e acompanhar o interesse dos clientes.",
+    description: "Para deixar a vitrine com a cara da sua loja e ganhar tempo no cadastro.",
     features: [
-      "Até 50 produtos",
+      "Até 100 produtos",
+      "Cores e frase da sua marca",
+      "Vitrine em galeria ou lista",
       "Importação de produtos por Excel",
-      "Pedidos pelo WhatsApp",
-      "Logo e cores da sua marca",
       "Histórico completo de estatísticas",
     ],
     popular: true,
@@ -79,14 +79,14 @@ const plans = [
     slug: "profissional",
     analyticsPlan: "PROFESSIONAL",
     price: "39",
-    description: "Para catálogos maiores e campanhas que destacam seus produtos.",
+    description:
+      "Para acompanhar cada pedido até fechar a venda e destacar produtos com campanhas.",
     features: [
-      "Produtos ilimitados*",
-      "Importação de produtos por Excel",
-      "Pedidos pelo WhatsApp",
-      "Personalização completa",
-      "Histórico completo de estatísticas",
-      "Banner para campanha promocional",
+      "Tudo do plano Essencial",
+      "Pedidos organizados no painel",
+      "Valor vendido no mês",
+      "Campanha promocional com banner",
+      "Até 1.000 produtos",
     ],
     popular: false,
   },
@@ -330,7 +330,7 @@ export default function Home() {
                 >
                   {plan.popular ? (
                     <span className="absolute right-6 top-6 rounded-full bg-brand-lime px-3 py-1 text-[10px] font-semibold tracking-wider text-brand-forest">
-                      MAIS ESCOLHIDO
+                      RECOMENDADO
                     </span>
                   ) : null}
                   <CardHeader className="p-7 pb-5 sm:p-8 sm:pb-5">
@@ -408,7 +408,7 @@ export default function Home() {
             </div>
             <div className="mt-6 flex items-center justify-center gap-2 text-xs text-brand-copy-muted">
               <ShieldCheck size={15} />
-              Sem cartão para começar. *Limite técnico de uso justo de 1.000 produtos.
+              Sem cartão para começar.
             </div>
           </div>
         </section>

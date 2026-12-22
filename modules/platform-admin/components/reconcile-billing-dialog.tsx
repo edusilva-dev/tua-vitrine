@@ -61,7 +61,7 @@ export function ReconcileBillingDialog({
         <DialogHeader>
           <DialogTitle>Reconciliar assinatura?</DialogTitle>
           <DialogDescription>
-            Esta ação compara a assinatura salva no Tua Vitrine com a assinatura atual na Stripe. Se
+            Esta ação compara a assinatura salva no tua vitrine com a assinatura atual na Stripe. Se
             houver diferença, os dados locais de {storeName} serão corrigidos pela mesma regra usada
             nos webhooks. Nenhuma cobrança será criada, cancelada ou reembolsada.
           </DialogDescription>

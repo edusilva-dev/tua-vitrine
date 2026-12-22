@@ -9,6 +9,7 @@ import {
   saveProduct,
 } from "@/modules/catalog/server/service";
 import { createStore, listPublicStoreSlugs } from "@/modules/stores/server/service";
+import { storeIdentity } from "../helpers/store-profile";
 
 const url = new URL(process.env.DATABASE_URL ?? "http://invalid");
 
@@ -32,8 +33,11 @@ const input = (name: string): ProductInput => ({
 });
 
 beforeAll(async () => {
-  storeId = (await createStore({ name: "SEO ativa", slug: `seo-active-${run}` })).id;
-  otherStoreId = (await createStore({ name: "SEO rascunho", slug: `seo-draft-${run}` })).id;
+  storeId = (await createStore({ ...storeIdentity, name: "SEO ativa", slug: `seo-active-${run}` }))
+    .id;
+  otherStoreId = (
+    await createStore({ ...storeIdentity, name: "SEO rascunho", slug: `seo-draft-${run}` })
+  ).id;
   await db.store.update({ where: { id: otherStoreId }, data: { whatsapp: "+5511988888888" } });
   await db.store.update({
     where: { id: storeId },

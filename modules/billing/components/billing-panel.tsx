@@ -42,12 +42,22 @@ const planDetails: Record<BillingPlan, { description: string; features: string[]
     features: ["Até 10 produtos", "Logo da loja", "Métricas dos últimos 7 dias"],
   },
   ESSENTIAL: {
-    description: "Para lojas que precisam ganhar tempo e acompanhar resultados.",
-    features: ["Até 50 produtos", "Importação por planilha", "Cores, logo e métricas completas"],
+    description: "Para deixar a vitrine com a cara da loja e ganhar tempo no cadastro.",
+    features: [
+      "Até 100 produtos",
+      "Cores, frase e modelo da vitrine",
+      "Importação por planilha",
+      "Histórico completo de métricas",
+    ],
   },
   PROFESSIONAL: {
-    description: "Para catálogos maiores e campanhas promocionais.",
-    features: ["Até 1.000 produtos", "Personalização completa", "Campanhas promocionais"],
+    description: "Para acompanhar cada pedido e destacar produtos com campanhas.",
+    features: [
+      "Tudo do Essencial",
+      "Pedidos organizados no painel",
+      "Campanhas promocionais",
+      "Até 1.000 produtos",
+    ],
   },
 };
 
@@ -302,18 +312,18 @@ export function BillingPanel({ status }: { status: BillingStatus }) {
             </AlertDialogTitle>
             <AlertDialogDescription className="text-sm leading-relaxed">
               A Stripe mostrará as opções de troca, renovação e cancelamento. Se você confirmar um
-              downgrade, os recursos que não pertencem ao novo plano serão removidos quando a
-              mudança entrar em vigor.
+              downgrade, os recursos que não pertencem ao novo plano serão desativados quando a
+              mudança entrar em vigor. Nada é apagado: tudo volta se você retornar ao plano.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
             <p>
-              <strong>Profissional para Essencial:</strong> modelo da vitrine, frase personalizada e
-              campanha promocional serão resetados.
+              <strong>Profissional para Essencial:</strong> a campanha sai do ar, o painel de
+              pedidos fica bloqueado e até 100 produtos podem permanecer publicados.
             </p>
             <p>
-              <strong>Essencial ou Profissional para Free:</strong> a cor também volta ao padrão e
-              somente 10 produtos poderão permanecer publicados.
+              <strong>Essencial ou Profissional para Free:</strong> a vitrine também volta à cor, à
+              frase e ao modelo padrão, e até 10 produtos podem permanecer publicados.
             </p>
             <p>
               Um cancelamento agendado mantém os recursos atuais até o final do período já pago.

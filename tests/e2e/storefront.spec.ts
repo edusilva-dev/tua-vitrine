@@ -62,12 +62,12 @@ test.describe("vitrine pública", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
   });
 
-  test("vitrine Free identifica a loja e leva à Tua Vitrine", async ({ page }) => {
+  test("vitrine Free identifica a loja e leva à tua vitrine", async ({ page }) => {
     await page.goto(`/${fixtures.secondSlug}`);
 
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Ateliê de teste");
 
-    const badge = page.getByRole("link", { name: /Criado com Tua Vitrine/ });
+    const badge = page.getByRole("link", { name: /Criado com tua vitrine/ });
 
     await expect(badge).toHaveAttribute("href", /^\/\?utm_source=vitrine/);
     await expect(badge).toHaveAttribute("target", "_blank");
@@ -262,10 +262,14 @@ test.describe("vitrine pública", () => {
       await expect(
         page.getByText("Indisponível. Remova este item ou escolha outra opção.")
       ).toBeVisible();
-      await expect(page.getByRole("button", { name: "Falar com vendedor" })).toBeDisabled();
+      await expect(
+        page.getByRole("button", { name: "Enviar pedido pelo WhatsApp" })
+      ).toBeDisabled();
       await page.reload();
       await page.getByRole("button", { name: /Abrir carrinho, 1 itens/ }).click();
-      await expect(page.getByRole("button", { name: "Falar com vendedor" })).toBeDisabled();
+      await expect(
+        page.getByRole("button", { name: "Enviar pedido pelo WhatsApp" })
+      ).toBeDisabled();
     } finally {
       await db.productVariant.update({
         where: { id: fixtures.variant },
@@ -295,7 +299,8 @@ test.describe("vitrine pública", () => {
       ]);
 
       page.on("request", (request) => {
-        if (/\/events$|\/like$/.test(request.url())) analyticsRequests.push(request.url());
+        if (/\/events$|\/like$|\/orders$/.test(request.url()))
+          analyticsRequests.push(request.url());
       });
       await page.goto("/admin/preview");
       await page.getByRole("button", { name: "Curtir Cookie com chocolate", exact: true }).click();

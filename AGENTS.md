@@ -54,13 +54,14 @@ Estado: banco para dados do negócio; React Hook Form para rascunhos; React para
 
 - Better Auth controla senha (6–128 caracteres), confirmação, recuperação e sessão. `StoreMember` autoriza; cookies apenas selecionam uma loja já autorizada.
 - Free: 10 produtos, 1 imagem/produto, métricas de 7 dias, somente logo, sem importação.
-- Essencial: 50 produtos, importação, histórico, logo e cores.
-- Profissional: até 1.000 produtos, personalização completa e campanha.
-- Permissões de plano são impostas no servidor. Trial Profissional dura 14 dias; entrada pelo Free não o inicia. Downgrade aplica limites e o reset de personalização existente.
+- Essencial: 100 produtos, importação, histórico, cor, frase e modelo da vitrine.
+- Profissional: até 1.000 produtos, pedidos no painel e campanha.
+- Permissões de plano são impostas no servidor. Trial Profissional dura 14 dias; entrada pelo Free não o inicia. Downgrade aplica limites e desativa recursos sem apagar personalização, campanha ou pedidos.
 - `available` controla compra; `published` controla vitrine/limite; `archivedAt` representa exclusão.
 - Ao excluir produto, preserve registro/métricas, remova relações de imagem e apague do storage somente assets sem outro uso. Proteja logo, banner e imagens compartilhadas.
 - Upload aceita JPEG/PNG/WebP, valida com Sharp, converte para WebP e usa R2 em produção. A vitrine lê a URL pública do R2.
 - Carrinho/favoritos usam chave versionada pelo ID da loja. Curtidas do banco são espelho analítico idempotente. Preview não gera métricas; falha analítica não bloqueia WhatsApp.
+- Carrinho enviado vira pedido em todos os planos, com preço calculado no servidor e sem contato do cliente; falha no registro não bloqueia WhatsApp e preview não cria pedido.
 - Variantes não têm estoque; quando existem, somente combinações cadastradas são compráveis.
 
 Antes de mudar essas regras, leia apenas o documento correspondente em `docs/`.
@@ -93,4 +94,4 @@ Comandos principais: `bun run dev`, `bun run db:deploy`, `bun run lint`, `bun ru
 
 Integração usa PostgreSQL real no banco isolado `tuavitrine_test`; nunca aponte testes/seed para produção. Migração de produção é separada do build.
 
-Referências: `docs/architecture.md`, `docs/plans.md`, `docs/authentication.md`, `docs/storage.md`, `docs/feedback.md`, `docs/operations.md` e `docs/vercel-deployment.md`. Se código e documentação divergirem, confirme o comportamento nos testes e atualize a documentação junto com a correção.
+Referências: `docs/architecture.md`, `docs/plans.md`, `docs/orders.md`, `docs/authentication.md`, `docs/storage.md`, `docs/feedback.md`, `docs/operations.md` e `docs/vercel-deployment.md`. Se código e documentação divergirem, confirme o comportamento nos testes e atualize a documentação junto com a correção.

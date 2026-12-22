@@ -4,6 +4,7 @@ import { db } from "@/lib/server/db";
 import { importProducts } from "@/modules/catalog/server/import/service";
 import { createStore, saveWhatsapp } from "@/modules/stores/server/service";
 import { createMerchantLifecycleRecorder } from "../helpers/merchant-lifecycle";
+import { storeIdentity } from "../helpers/store-profile";
 
 const url = new URL(process.env.DATABASE_URL ?? "http://invalid");
 
@@ -14,7 +15,11 @@ let storeId = "";
 
 beforeAll(async () => {
   const suffix = randomUUID().slice(0, 8);
-  const store = await createStore({ name: "Importação Excel", slug: `importacao-${suffix}` });
+  const store = await createStore({
+    ...storeIdentity,
+    name: "Importação Excel",
+    slug: `importacao-${suffix}`,
+  });
 
   storeId = store.id;
   await saveWhatsapp({ storeId }, { whatsapp: "+5511999999999" });

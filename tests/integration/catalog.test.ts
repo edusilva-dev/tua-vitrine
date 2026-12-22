@@ -16,6 +16,7 @@ import {
 } from "@/modules/catalog/server/service";
 import { createStore, saveIdentity, saveWhatsapp } from "@/modules/stores/server/service";
 import { createMerchantLifecycleRecorder } from "../helpers/merchant-lifecycle";
+import { storeIdentity } from "../helpers/store-profile";
 
 const url = new URL(process.env.DATABASE_URL ?? "http://invalid");
 
@@ -55,8 +56,16 @@ const input = (name = "Caneca artesanal"): ProductInput => ({
 });
 
 beforeAll(async () => {
-  const first = await createStore({ name: "Teste integração A", slug: `integration-a-${run}` });
-  const second = await createStore({ name: "Teste integração B", slug: `integration-b-${run}` });
+  const first = await createStore({
+    ...storeIdentity,
+    name: "Teste integração A",
+    slug: `integration-a-${run}`,
+  });
+  const second = await createStore({
+    ...storeIdentity,
+    name: "Teste integração B",
+    slug: `integration-b-${run}`,
+  });
 
   storeId = first.id;
   otherStoreId = second.id;
@@ -277,6 +286,7 @@ describe("Catálogo e isolamento real PostgreSQL", () => {
   });
   test("emite eventos somente para criação, publicação e exclusão confirmadas", async () => {
     const draft = await createStore({
+      ...storeIdentity,
       name: "Ciclo de analytics",
       slug: `analytics-${run}`,
       signupPlan: "ESSENTIAL",
@@ -345,17 +355,26 @@ describe("Catálogo e isolamento real PostgreSQL", () => {
     }
   });
   test("slug normalizado único e publicação bloqueia alteração do endereço", async () => {
-    const draft = await createStore({ name: "Loja temporária", slug: `Acentuação-${run}` });
+    const draft = await createStore({
+      ...storeIdentity,
+      name: "Loja temporária",
+      slug: `Acentuação-${run}`,
+    });
 
     try {
       expect(draft.slug).toBe(`acentuacao-${run}`);
-      await expect(createStore({ name: "Duplicada", slug: draft.slug })).rejects.toThrow();
+      await expect(
+        createStore({ ...storeIdentity, name: "Duplicada", slug: draft.slug })
+      ).rejects.toThrow();
     } finally {
       await db.store.delete({ where: { id: draft.id } });
     }
 
     await expect(
-      saveIdentity({ storeId }, { name: "Outro nome", slug: `slug-alterado-${run}` })
+      saveIdentity(
+        { storeId },
+        { ...storeIdentity, name: "Outro nome", slug: `slug-alterado-${run}` }
+      )
     ).rejects.toThrow();
   });
   test("eventos deduplicados e likes idempotentes reversíveis", async () => {

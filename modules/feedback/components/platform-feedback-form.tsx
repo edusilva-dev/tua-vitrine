@@ -53,7 +53,7 @@ export function PlatformFeedbackForm() {
         body: JSON.stringify(parsed.data),
       });
       setValues(initialValues);
-      toast.success("Feedback recebido. Obrigado por ajudar a melhorar a Tua Vitrine.");
+      toast.success("Feedback recebido. Obrigado por ajudar a melhorar a tua vitrine.");
     } catch (cause) {
       if (cause instanceof ApiError && cause.fieldErrors) setErrors(cause.fieldErrors);
 
