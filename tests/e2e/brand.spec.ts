@@ -25,6 +25,19 @@ test("mantém a marca acessível no cabeçalho e na autenticação, inclusive no
     await page.evaluate(() => window.innerWidth)
   );
 
+  const instagram = page.locator("footer").getByRole("link", { name: /Instagram: tua\.vitrine/ });
+
+  await expect(instagram).toHaveAttribute("href", "https://www.instagram.com/tua.vitrine/");
+  await expect(instagram).toHaveAttribute("target", "_blank");
+  await expect(instagram).toHaveAttribute("rel", "noopener noreferrer");
+
+  const jsonLd = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}"
+  );
+
+  expect(jsonLd["@type"]).toBe("Organization");
+  expect(jsonLd.sameAs).toContain("https://www.instagram.com/tua.vitrine/");
+
   await page.screenshot({ path: testInfo.outputPath("home.png"), fullPage: true });
 
   const icon = page.locator('link[rel="icon"][type="image/svg+xml"]');
