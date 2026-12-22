@@ -120,7 +120,7 @@ o SDK web inicia sem capturar até que o visitante conceda consentimento, e o ad
 permanece desligado até a política de privacidade da Sprint 1 ser aprovada. Não habilite essas opções
 diretamente no PostHog antes das tarefas correspondentes.
 
-Não há CSP customizada no projeto atualmente. Se uma política for adicionada, permita o host regional
+O `vercel.json` envia `X-Frame-Options: DENY` e `Content-Security-Policy: frame-ancestors 'none'` em todas as rotas: nenhuma página pode ser exibida dentro de outro site, o que impede cliques enganosos no painel. Essas regras só existem na Vercel; `next start` local não as aplica. A CSP não restringe scripts nem conexões. Se uma política completa for adicionada, permita o host regional
 em `connect-src`; os bundles opcionais exigem `script-src https://*.posthog.com`, e replay exige
 `worker-src blob: data:`. A validação de ingestão deve acontecer primeiro em staging e confirmar que
 o smoke test possui `environment = development`. Todo insight de produção deve filtrar

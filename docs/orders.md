@@ -8,6 +8,8 @@ Um pedido é o registro de um carrinho enviado pelo WhatsApp. Ele não reserva p
 
 A numeração é por loja e começa em 1001. A mesma sessão que reenvia o mesmo carrinho em até 24 horas, com o pedido ainda novo, recebe o mesmo número. Uma trava na linha da loja serializa a numeração e os toques repetidos.
 
+Cada IP registra até 20 pedidos por minuto em uma loja, mesmo sem cookie. Acima disso a API responde 429 e o WhatsApp abre com a mensagem sem número.
+
 O registro acontece em todos os planos. O carrinho espera até 4 segundos: se o registro falhar, o WhatsApp abre com a mensagem sem número, porque perder o registro é melhor que perder a venda. Nesse caso de demora, o pedido ainda pode aparecer no painel. O preview não cria pedidos, e a conversa iniciada direto em um produto também não.
 
 ## Painel
