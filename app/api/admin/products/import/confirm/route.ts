@@ -2,6 +2,7 @@ import { assertAdminAccess, getAdminContext } from "@/lib/server/context";
 import { handle, jsonBody } from "@/lib/server/http";
 import { getEntitlements } from "@/modules/billing/server/entitlements";
 import { importProducts } from "@/modules/catalog/server/import/service";
+import { refreshStorefront } from "@/modules/storefront/server/cache";
 
 export async function POST(request: Request) {
   return handle(async () => {
@@ -17,6 +18,8 @@ export async function POST(request: Request) {
         productLimit: entitlements.productLimit,
       }
     );
+
+    await refreshStorefront(context);
 
     return Response.json({ data: result }, { status: result.alreadyImported ? 200 : 201 });
   });

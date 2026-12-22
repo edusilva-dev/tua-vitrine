@@ -34,7 +34,7 @@ A migração não reivindica lojas existentes automaticamente. Para associar uma
 
 Exigem `APP_URL` HTTPS, `BETTER_AUTH_SECRET` forte e único por ambiente, `MAIL_FROM` e `RESEND_API_KEY`. Nunca use o segredo público dos testes. Antes de liberar clientes, valide entrega de confirmação/recuperação no domínio real, restauração de backup e operação do Resend.
 
-Limites de autenticação são armazenados no PostgreSQL. Better Auth identifica IP pelos cabeçalhos encaminhados; o proxy de produção deve sobrescrever cabeçalhos de IP e impedir acesso direto ao processo Next. A configuração desse proxy e os limites de borda continuam sendo parte obrigatória da implantação. Os limites das métricas públicas ainda são locais ao processo.
+Limites de autenticação são armazenados no PostgreSQL. Better Auth identifica IP pelos cabeçalhos encaminhados; o proxy de produção deve sobrescrever cabeçalhos de IP e impedir acesso direto ao processo Next. A configuração desse proxy e os limites de borda continuam sendo parte obrigatória da implantação. Pedidos, eventos, curtidas e feedback da vitrine usam a mesma tabela, com limite por minuto para cada loja e IP (pedidos 20, feedback 10, eventos 300, curtidas 120). A folga existe porque operadoras móveis compartilham um IP entre muitos clientes. O IP vem do cabeçalho `x-real-ip` definido pela Vercel, é agrupado por /64 no IPv6 e gravado somente como HMAC. O limite por sessão anônima continua como segunda camada local ao processo; sozinho, ele é contornado ao omitir o cookie.
 
 E-mails são enviados após a resposta pelo ciclo de vida `after()` do Next. Falhas geram log sem conteúdo do e-mail/token; a interface permite novo envio. Ainda não há fila durável de entrega. O modo arquivo é proibido fora de localhost.
 

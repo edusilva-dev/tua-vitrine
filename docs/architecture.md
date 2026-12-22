@@ -37,3 +37,11 @@ Decisão original da fundação. A implementação de contas e os requisitos atu
 O painel sempre usa autenticação. `DATABASE_URL` e `BETTER_AUTH_SECRET` são obrigatórios também no desenvolvimento. O Compose vincula o PostgreSQL ao loopback; os requisitos atuais de R2, Resend e Stripe em produção estão nos documentos de storage e operação.
 
 A mesma imagem deve ser promovida entre ambientes. A configuração privada é validada no runtime. `NEXT_PUBLIC_*` é congelado no build, portanto `APP_URL` permanece configuração de servidor.
+
+## ADR 007 — Cache da vitrine pública
+
+A página `/[slug]` guarda por loja os dados gerais (loja, plano, campanha, categorias e filtros) e cada página da lista sem filtros, em `modules/storefront/server/cache.ts`. A renderização continua dinâmica. Busca, categoria, disponibilidade, variações e o produto aberto por link leem o banco, porque a entrada livre do visitante criaria chaves sem limite.
+
+As rotas do painel, de mudança de plano e do Super Admin chamam `refreshStorefront` depois de salvar, e a próxima visita já lê o dado novo. No teste local com Bun, o Next 16.4.6 registra a invalidação com `Date.now()` e a confere com `performance`; quando os dois relógios do processo divergem (1,7 s medidos), uma visita nesse intervalo ainda recebe a versão anterior e dispara a renovação, e a seguinte já sai atualizada. Toda rota nova que altere a vitrine precisa fazer o mesmo; `tests/unit/storefront-cache.test.ts` falha quando ela é esquecida. Mudanças sem rota própria, como webhook da Stripe, fim do trial e scripts, aparecem em até 60 segundos: entradas mais velhas são ignoradas mesmo que o Next ainda as tenha.
+
+Preview, carrinho, pedidos e APIs públicas não usam o cache; o servidor sempre confere o preço atual ao registrar o pedido. O cache fica desligado fora de `NODE_ENV=production`, para que desenvolvimento e testes vejam alterações diretas no banco.
