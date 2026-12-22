@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cache } from "react";
-import { getEntitlements } from "@/modules/billing/server/entitlements";
-import { listStoreHighlights } from "@/modules/catalog/server/service";
 import { buildStorefrontMetadata } from "@/modules/storefront/metadata";
 import { productIdFromParams } from "@/modules/storefront/product-link";
+import { getPublicStorefront } from "@/modules/storefront/server/cache";
 import {
   loadPublishedProduct,
   parseStorefrontFilters,
   StorefrontPage,
 } from "@/modules/storefront/server-page";
-import { getStoreBySlug } from "@/modules/stores/server/service";
 
 export const dynamic = "force-dynamic";
 
@@ -19,13 +16,13 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const loadStore = cache(getStoreBySlug);
-
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const store = await loadStore(slug);
+  const storefront = await getPublicStorefront(slug);
 
-  if (store?.status !== "ACTIVE") return {};
+  if (!storefront) return {};
+
+  const { store } = storefront;
 
   const productId = productIdFromParams(query);
   const product = productId ? await loadPublishedProduct(store.id, productId) : null;
@@ -38,32 +35,30 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       query.campaign
   );
 
-  const highlights =
-    product || store.customization.tagline ? [] : await listStoreHighlights({ storeId: store.id });
-
   return buildStorefrontMetadata({
     store,
     product,
     page: filters.page ?? 1,
     filtered,
-    highlights,
+    highlights: product ? [] : storefront.highlights,
   });
 }
 
 export default async function PublicStorePage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const store = await loadStore(slug);
+  const storefront = await getPublicStorefront(slug);
 
-  if (store?.status !== "ACTIVE") notFound();
+  if (!storefront) notFound();
 
-  const entitlements = await getEntitlements({ storeId: store.id });
+  const { store, plan, sections } = storefront;
 
   return (
     <StorefrontPage
       store={store}
+      sections={sections}
       searchParams={searchParams}
-      plan={entitlements.plan}
-      showFreeBranding={entitlements.plan === "FREE"}
+      plan={plan}
+      showFreeBranding={plan === "FREE"}
     />
   );
 }

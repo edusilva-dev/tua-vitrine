@@ -17,6 +17,7 @@ import { normalizeSlug } from "@/modules/stores/contracts";
 import {
   type CategoryDTO,
   categoryOrderSchema,
+  MAX_PRODUCT_PAGE,
   type ProductDTO,
   type ProductFilters,
   type ProductListDTO,
@@ -71,7 +72,9 @@ export async function listProducts(
   filters: ProductFilters = {},
   options: { publishedOnly?: boolean; productIds?: string[] } = {}
 ): Promise<ProductListDTO> {
-  const page = Number.isFinite(filters.page) ? Math.max(1, Math.floor(filters.page ?? 1)) : 1;
+  const page = Number.isFinite(filters.page)
+    ? Math.min(MAX_PRODUCT_PAGE, Math.max(1, Math.floor(filters.page ?? 1)))
+    : 1;
   const pageSize = 24;
   const where: Prisma.ProductWhereInput = {
     storeId: context.storeId,
