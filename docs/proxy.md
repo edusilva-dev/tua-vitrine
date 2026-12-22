@@ -1,14 +1,16 @@
 # Proteção antecipada do painel
 
-O `proxy.ts` atua somente nas páginas sob `/admin`. Uma requisição sem cookie de sessão do Better
+O `proxy.ts` atua somente nas páginas sob `/admin` e `/super-admin` e no atalho `/vitrine`,
+que leva o lojista à própria loja. Uma requisição sem cookie de sessão do Better
 Auth é redirecionada para `/entrar`, com o caminho interno original no
 parâmetro `callbackURL`. Esse destino é construído exclusivamente a partir de `pathname` e `search`
 da requisição recebida; URLs externas fornecidas pelo cliente nunca são usadas como destino do
 redirecionamento.
 
 O matcher não inclui `/api/admin`: consumidores da API continuam recebendo a resposta JSON `401` produzida pelos
-Route Handlers, em vez de HTML ou redirecionamento. Arquivos estáticos, rotas públicas e vitrines
-também não passam pelo proxy.
+Route Handlers, em vez de HTML ou redirecionamento. Arquivos estáticos, rotas públicas e vitrines em
+`/[slug]` também não passam pelo proxy. A página `/vitrine` também redireciona para `/entrar`
+quando a sessão não é válida, porque o proxy só confere se o cookie existe.
 
 ## Limite de segurança
 

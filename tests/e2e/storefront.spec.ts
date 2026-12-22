@@ -193,6 +193,13 @@ test.describe("vitrine pública", () => {
       await page.getByRole("button", { name: /Abrir carrinho, 1 itens/ }).click();
 
       const cart = page.getByRole("dialog", { name: "Seu carrinho" });
+
+      await expect(cart).toBeVisible();
+      // O carrinho entra deslizando; mede só depois que a animação termina.
+      await cart.evaluate((element) =>
+        Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished))
+      );
+
       const thumbnail = cart.getByTestId("product-image");
       const placeholderIcon = cart.getByTestId("product-image-placeholder-icon");
       const [thumbnailBox, placeholderIconBox] = await Promise.all([
