@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  AtSign,
   BarChart3,
   Check,
   Heart,
@@ -17,7 +18,9 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { HOME_TITLE } from "@/lib/brand";
+import { BRAND_INSTAGRAM_HANDLE, BRAND_INSTAGRAM_URL, HOME_TITLE } from "@/lib/brand";
+import { getEnv } from "@/lib/server/env";
+import { buildOrganizationJsonLd, serializeJsonLd } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
 import { LandingAnalytics } from "@/modules/observability/components/landing-analytics";
 
@@ -104,8 +107,15 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
+  const organizationJsonLd = serializeJsonLd(buildOrganizationJsonLd(getEnv().APP_URL));
+
   return (
     <div className="min-h-svh overflow-hidden bg-background text-foreground">
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD gerado por nós, com "<" escapado.
+        dangerouslySetInnerHTML={{ __html: organizationJsonLd }}
+      />
       <LandingAnalytics />
       <header className="sticky top-0 z-50 border-b border-foreground/8 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-5 lg:px-8">
@@ -437,7 +447,18 @@ export default function Home() {
             <BrandLogo className="text-brand-lime" />
           </Link>
           <p className="text-xs">Sua loja online, simples e do seu jeito.</p>
-          <div className="flex gap-5 text-xs">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+            <a
+              href={BRAND_INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 hover:text-white"
+            >
+              <AtSign className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">Instagram: </span>
+              {BRAND_INSTAGRAM_HANDLE}
+              <span className="sr-only"> (abre em nova aba)</span>
+            </a>
             <Link href="/privacidade" className="hover:text-white">
               Privacidade
             </Link>

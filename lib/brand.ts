@@ -7,3 +7,7 @@ export const BRAND_DESCRIPTION =
   "e fazem o pedido pelo WhatsApp.";
 
 export const HOME_TITLE = `${BRAND_NAME} | ${BRAND_TAGLINE}`;
+
+export const BRAND_INSTAGRAM_HANDLE = "tua.vitrine";
+
+export const BRAND_INSTAGRAM_URL = `https://www.instagram.com/${BRAND_INSTAGRAM_HANDLE}/`;
