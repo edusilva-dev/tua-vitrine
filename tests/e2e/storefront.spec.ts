@@ -125,7 +125,12 @@ test.describe("vitrine pública", () => {
 
       await page.goto(`/${fixtures.firstSlug}?campaign=1`);
 
-      await expect(page.getByRole("heading", { name: "Semana do café" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Semana do café", exact: true })
+      ).toBeVisible();
+      // A lista da página da campanha leva o nome da campanha, não "Todos os produtos".
+      await expect(page.getByRole("heading", { name: /^Semana do café \d+$/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^Todos os produtos/ })).toHaveCount(0);
       await expect(
         page.getByRole("heading", { name: "Encontre seu próximo favorito." })
       ).toHaveCount(0);
