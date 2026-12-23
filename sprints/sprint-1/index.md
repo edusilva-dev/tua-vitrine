@@ -6,7 +6,8 @@
 
 ## Estado do sprint
 
-- **Status:** em implementação; tarefas 01–07 concluídas e tarefa 08 em validação.
+- **Status:** em implementação; tarefas 01–07 concluídas, tarefa 08 em validação e tarefa 09
+  parcialmente concluída.
 - **Tema:** product analytics e UX analytics com PostHog.
 - **Produto:** Tua Vitrine.
 - **Públicos observados:** lojistas autenticados e visitantes anônimos das vitrines públicas.
