@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { type ProductDTO, productInputSchema, variantLabel } from "@/modules/catalog/contracts";
 import { productPrice } from "@/modules/catalog/pricing";
 import { cartSchema, resolveCart, selectionKeys } from "@/modules/storefront/selection";
-import { cartMessage, whatsappLink } from "@/modules/storefront/whatsapp";
+import { cartMessage, productMessage, whatsappLink } from "@/modules/storefront/whatsapp";
 import { normalizeSlug, storeIdentitySchema, whatsappSchema } from "@/modules/stores/contracts";
 import { formatWhatsapp } from "@/modules/stores/phone";
 
@@ -115,5 +115,37 @@ describe("seleções e WhatsApp", () => {
     expect(message).not.toContain("http");
     expect(message).not.toContain("Pedido #");
     expect(cartMessage("Ateliê", lines, 1042)).toStartWith("Pedido #1042\n\nOlá, Ateliê!");
+  });
+  test("preço a partir de fica claro na mensagem, com a opção a combinar", () => {
+    const kit = {
+      id: productId,
+      name: "Kit presente",
+      priceCents: 21990,
+      priceStartsAt: true,
+      variations: ["Kit pequeno", "Kit grande"],
+      variants: [],
+    } as unknown as ProductDTO;
+    const lines = [
+      {
+        productId,
+        variantId: null,
+        name: "Kit presente",
+        quantity: 2,
+        product: kit,
+        label: "Kit presente",
+        priceCents: 21990,
+        available: true,
+      },
+    ];
+    const message = cartMessage("Varanda", lines);
+
+    expect(message).toContain("• 2x Kit presente (opção a combinar) — a partir de R$");
+    expect(message).toContain("Subtotal estimado: a partir de R$");
+    expect(productMessage("Varanda", kit, 1, 21990)).toContain(
+      "1x Kit presente (opção a combinar) (a partir de R$"
+    );
+    expect(
+      productMessage("Varanda", { ...kit, priceStartsAt: false, variations: [] }, 1, 21990)
+    ).not.toContain("a partir de");
   });
 });

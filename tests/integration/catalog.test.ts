@@ -109,6 +109,19 @@ describe("Catálogo e isolamento real PostgreSQL", () => {
         (product) => product.id === created.id
       )
     ).toBe(true);
+
+    // A busca também acha pela categoria e pela descrição, sem diferenciar maiúsculas.
+    for (const q of ["cerâmica", "CERÂMICA", "produzida à mão"]) {
+      expect(
+        (await listProducts({ storeId }, { q })).data.some((product) => product.id === created.id)
+      ).toBe(true);
+    }
+
+    expect(
+      (await listProducts({ storeId: otherStoreId }, { q: "cerâmica" })).data.some(
+        (product) => product.id === created.id
+      )
+    ).toBe(false);
     expect(
       (await listProducts({ storeId }, { variants: { Cor: "Areia" } })).data.some(
         (product) => product.id === created.id

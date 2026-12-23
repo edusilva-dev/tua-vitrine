@@ -2,6 +2,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Camera, ImagePlus, Loader2, Package, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -79,6 +80,7 @@ export function ProductForm({
   const [images, setImages] = useState<AssetDTO[]>(product?.images ?? []);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [limitReached, setLimitReached] = useState(false);
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
   const uploadLock = useRef(false);
@@ -178,6 +180,7 @@ export function ProductForm({
     }
 
     setError("");
+    setLimitReached(false);
 
     try {
       const normalizedVariations = variations.map((item) => item.value.trim()).filter(Boolean);
@@ -200,6 +203,7 @@ export function ProductForm({
         }
       }
 
+      setLimitReached(cause instanceof ApiError && cause.code === "PRODUCT_LIMIT");
       setError(cause instanceof Error ? cause.message : "Não foi possível salvar o produto.");
     }
   }
@@ -491,9 +495,14 @@ export function ProductForm({
         <span>Produto disponível para venda</span>
       </label>
       {error && (
-        <p role="alert" className="field-error rounded-lg bg-destructive/5 p-3">
-          {error}
-        </p>
+        <div role="alert" className="field-error rounded-lg bg-destructive/5 p-3">
+          <p>{error}</p>
+          {limitReached ? (
+            <Button asChild size="sm" variant="outline" className="mt-3">
+              <Link href="/admin/billing">Ver planos</Link>
+            </Button>
+          ) : null}
+        </div>
       )}
       <div className="flex justify-end pt-1">
         <Button type="submit" disabled={isSubmitting || uploading}>
@@ -511,6 +520,7 @@ export function ProductManager({
   categories,
   canImportProducts = false,
   productLimit,
+  catalogProducts,
   imagesPerProductLimit,
   needsProductSelection = false,
   initialQuery = "",
@@ -521,6 +531,7 @@ export function ProductManager({
   categories: CategoryDTO[];
   canImportProducts?: boolean;
   productLimit: number;
+  catalogProducts: number;
   imagesPerProductLimit: number;
   needsProductSelection?: boolean;
   initialQuery?: string;
@@ -617,13 +628,24 @@ export function ProductManager({
         <div>
           <p className="eyebrow">O QUE SUA LOJA TEM DE MELHOR</p>
           <h1 className="page-title">
-            Meus produtos
-            <span className="ml-3 align-middle text-base font-normal text-muted-foreground">
+            Meus produtos{" "}
+            <span className="ml-1 align-middle text-base font-normal text-muted-foreground">
               {products.pagination.total}
             </span>
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Um catálogo cheio de possibilidades para seus clientes.
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {catalogProducts} de {productLimit} produtos do seu plano
+            {catalogProducts >= productLimit ? (
+              <>
+                {" · "}
+                <Link href="/admin/billing" className="font-medium text-primary underline">
+                  Ver planos para cadastrar mais
+                </Link>
+              </>
+            ) : null}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -721,6 +743,9 @@ export function ProductManager({
                 <h2 className="truncate font-semibold">{product.name}</h2>
                 <div className="mt-3 flex items-center justify-between">
                   <div className="flex items-baseline gap-2">
+                    {product.priceStartsAt || product.variants.length ? (
+                      <span className="text-xs text-muted-foreground">a partir de</span>
+                    ) : null}
                     <strong className="text-lg text-primary">
                       {money(product.discountPriceCents ?? product.priceCents)}
                     </strong>
@@ -732,7 +757,7 @@ export function ProductManager({
                   </div>
                   <span className="text-xs text-muted-foreground">
                     {product.variations.length || product.variants.length
-                      ? `${product.variations.length || product.variants.length} variações`
+                      ? `${product.variations.length || product.variants.length} ${(product.variations.length || product.variants.length) === 1 ? "variação" : "variações"}`
                       : ""}
                   </span>
                 </div>

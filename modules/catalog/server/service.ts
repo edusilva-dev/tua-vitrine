@@ -83,7 +83,12 @@ export async function listProducts(
     ...(options.productIds ? { id: { in: options.productIds } } : {}),
   };
 
-  if (filters.q) where.name = { contains: filters.q.slice(0, 120), mode: "insensitive" };
+  if (filters.q) {
+    const term = { contains: filters.q.slice(0, 120), mode: "insensitive" } as const;
+
+    // Quem procura "kit" ou "presente" espera achar também pela categoria e pela descrição.
+    where.OR = [{ name: term }, { description: term }, { category: { name: term } }];
+  }
 
   if (filters.category && z.string().uuid().safeParse(filters.category).success)
     where.categoryId = filters.category;
