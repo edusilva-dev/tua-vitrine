@@ -99,6 +99,11 @@ test("o painel mostra trial, produto e pedido salvos sem recarregar", async ({ p
   await put(page, "/api/admin/onboarding/whatsapp", { whatsapp: "+5511999999999" });
 
   await page.goto("/admin/products");
+  // O aviso de métricas fica fixo no rodapé e cobre os cliques do teste.
+  await page
+    .getByRole("region", { name: "Você escolhe sobre as métricas" })
+    .getByRole("button", { name: "Recusar métricas" })
+    .click();
   const heading = page.getByRole("heading", { name: /Meus produtos/ });
 
   await expect(heading).toContainText("0");
