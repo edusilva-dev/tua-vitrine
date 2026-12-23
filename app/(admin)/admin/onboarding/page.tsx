@@ -1,3 +1,4 @@
+import { getEnv } from "@/lib/server/env";
 import { OnboardingFlow } from "@/modules/onboarding/components/onboarding-flow";
 import { getCurrentStore } from "@/modules/stores/server/service";
 
@@ -21,6 +22,7 @@ export default async function OnboardingPage({
         store={store}
         newStore={params.new === "1"}
         signupPlan={signupPlan}
+        storefrontHost={new URL(getEnv().APP_URL).host}
       />
     </div>
   );

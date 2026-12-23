@@ -27,8 +27,10 @@ O perfil reúne os dados da loja física e está disponível em todos os planos.
 ## Busca por CEP
 
 `GET /api/admin/cep/{cep}` exige sessão, limita 30 buscas por minuto por conta em cada instância e
-consulta o [ViaCEP](https://viacep.com.br) pelo servidor, com limite de 5 segundos. Só o CEP é enviado
-ao serviço. CEP inexistente retorna 404 e falha do serviço retorna 502; nos dois casos o lojista
+consulta pelo servidor, ao mesmo tempo, o [ViaCEP](https://viacep.com.br) e a
+[BrasilAPI](https://brasilapi.com.br), com limite de 4 segundos cada, e usa a primeira resposta válida.
+A ViaCEP pode não responder às funções da Vercel, que rodam fora do Brasil. Só o CEP é enviado aos
+serviços. CEP inexistente retorna 404 e falha dos dois serviços retorna 502; nos dois casos o lojista
 continua podendo preencher o endereço à mão.
 
 ## Link do mapa

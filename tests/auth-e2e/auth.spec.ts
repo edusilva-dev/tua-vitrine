@@ -232,6 +232,8 @@ test("conta verificada, isolamento por sessão e recuperação com revogação",
   expect((await page.request.get("/api/admin/products")).status()).toBe(401);
   await page.goto(await mailLink(ownerEmail, "Confirme seu e-mail"));
   await expect(page).toHaveURL(/\/admin\/onboarding$/);
+  // Antes de a loja existir, o prefixo do endereço vem da origem pública do app, não de um valor fixo.
+  await expect(page.getByText("localhost:3200/", { exact: true })).toBeVisible();
   const ownerCatalog = await createCatalog(page, ownerSlug);
 
   await page.goto("/admin");
