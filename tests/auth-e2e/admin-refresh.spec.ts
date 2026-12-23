@@ -98,11 +98,6 @@ test("o painel mostra trial, produto e pedido salvos sem recarregar", async ({ p
   });
   await put(page, "/api/admin/onboarding/whatsapp", { whatsapp: "+5511999999999" });
 
-  await page.goto("/admin");
-  await page.getByRole("button", { name: "Ativar trial de 14 dias" }).click();
-  await expect(page.getByText("Seu trial Profissional está ativo")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ativar trial de 14 dias" })).toHaveCount(0);
-
   await page.goto("/admin/products");
   const heading = page.getByRole("heading", { name: /Meus produtos/ });
 
@@ -116,6 +111,12 @@ test("o painel mostra trial, produto e pedido salvos sem recarregar", async ({ p
   await expect(productDialog).toBeHidden();
   await expect(heading).toContainText("1");
   await expect(page.getByText("Camiseta do painel")).toBeVisible();
+
+  // O primeiro produto conclui o cadastro da loja, e só então o trial fica disponível.
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "Ativar trial de 14 dias" }).click();
+  await expect(page.getByText("Seu trial Profissional está ativo")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ativar trial de 14 dias" })).toHaveCount(0);
 
   const db = database();
 
