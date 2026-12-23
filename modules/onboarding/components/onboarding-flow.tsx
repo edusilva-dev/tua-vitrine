@@ -30,8 +30,10 @@ export function OnboardingFlow({
   store,
   newStore = false,
   signupPlan = "FREE",
+  storefrontHost,
 }: {
   store: StoreDTO | null;
+  storefrontHost: string;
   newStore?: boolean;
   signupPlan?: "FREE" | "ESSENTIAL" | "PROFESSIONAL";
 }) {
@@ -182,9 +184,7 @@ export function OnboardingFlow({
             <div>
               <Label htmlFor="store-slug">Endereço da vitrine</Label>
               <div className="mt-2 flex items-center rounded-md border bg-muted/30">
-                <span className="pl-3 text-xs text-muted-foreground">
-                  {store ? new URL(store.url).host : "localhost:3000"}/
-                </span>
+                <span className="pl-3 text-xs text-muted-foreground">{storefrontHost}/</span>
                 <Input
                   id="store-slug"
                   className="border-0 bg-transparent shadow-none"
