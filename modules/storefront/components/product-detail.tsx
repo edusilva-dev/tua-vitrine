@@ -26,7 +26,7 @@ import type { ProductDTO } from "@/modules/catalog/contracts";
 import { productPrice } from "@/modules/catalog/pricing";
 import type { StoreDTO } from "@/modules/stores/contracts";
 import type { CartLine } from "../selection";
-import { whatsappLink } from "../whatsapp";
+import { productMessage, whatsappLink } from "../whatsapp";
 import { ProductGallery } from "./product-gallery";
 
 export function ProductDetail({
@@ -55,7 +55,7 @@ export function ProductDetail({
   const variant = legacyVariants.find((item) => item.id === variantId);
   const available = product.available && (!legacyVariants.length || !!variant?.available);
   const pricing = productPrice(product, variant);
-  const message = `Olá, ${store.name}! Tenho interesse em ${quantity}x ${product.name}${variant ? ` · ${variant.label}` : ""} (${money(pricing.currentPriceCents)} cada). Pode me ajudar?`;
+  const message = productMessage(store.name, product, quantity, pricing.currentPriceCents, variant);
 
   return (
     <Dialog

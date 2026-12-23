@@ -163,6 +163,10 @@ export function CartSheet({
       }
 
       onWhatsapp(fresh.reduce((count, line) => count + line.quantity, 0));
+
+      // O pedido já ficou registrado: limpar o carrinho evita que o cliente envie o mesmo pedido de novo.
+      if (order) setCart([]);
+
       window.location.assign(
         whatsappLink(store.whatsapp, cartMessage(store.name, fresh, order?.number))
       );

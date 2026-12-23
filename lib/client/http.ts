@@ -2,7 +2,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
-    public fieldErrors?: Record<string, string[]>
+    public fieldErrors?: Record<string, string[]>,
+    public code?: string
   ) {
     super(message);
     this.name = "ApiError";
@@ -28,7 +29,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   const text = await response.text();
-  let body: { data?: T; error?: { message?: string; fieldErrors?: Record<string, string[]> } } = {};
+  let body: {
+    data?: T;
+    error?: { code?: string; message?: string; fieldErrors?: Record<string, string[]> };
+  } = {};
 
   try {
     body = text ? JSON.parse(text) : {};
@@ -47,7 +51,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
           ? "O arquivo enviado excede o limite permitido. Escolha um arquivo menor."
           : "Não foi possível concluir. Tente novamente."),
       response.status,
-      body.error?.fieldErrors
+      body.error?.fieldErrors,
+      body.error?.code
     );
   }
 

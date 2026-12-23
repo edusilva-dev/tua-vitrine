@@ -78,6 +78,10 @@ test.describe("pedidos", () => {
       .poll(() => db.metricEvent.count({ where: { ...where, type: "WHATSAPP_CLICK" } }))
       .toBe(clicks + 1);
 
+    // O pedido registrado esvazia o carrinho, para o cliente não mandar o mesmo pedido duas vezes.
+    await page.goto(`/${fixtures.firstSlug}`);
+    await expect(page.getByRole("button", { name: "Abrir carrinho, 0 itens" })).toBeVisible();
+
     await page.goto("/admin/orders");
     await expect(
       page.getByRole("heading", { name: "Sua vitrine recebeu 1 pedido este mês." })
@@ -187,6 +191,10 @@ test.describe("pedidos", () => {
 
       await addCookieToCart(page, `${link.pathname}${link.search}`);
       expect((await opened).status()).toBe(204);
+      // Na página da campanha, a lista leva o nome da campanha.
+      await expect(
+        page.getByRole("heading", { name: /^Semana do café \d+$/, includeHidden: true })
+      ).toHaveCount(1);
       await sendCart(page);
       await expect.poll(() => db.order.count({ where })).toBe(1);
       await db.order.updateMany({ where, data: { status: "CONFIRMED", finalCents: 1800 } });

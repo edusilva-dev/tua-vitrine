@@ -30,7 +30,13 @@ test("cadastra fotos e variações como descrições simples", async ({ context,
     const dialog = page.getByRole("dialog", { name: "Um novo produto na vitrine" });
 
     await dialog.getByLabel("Nome do produto").fill(productName);
-    await dialog.getByLabel("Preço normal (R$)", { exact: true }).fill("2000");
+    const price = dialog.getByLabel("Preço normal (R$)", { exact: true });
+
+    // Com o cursor no meio do valor, os dígitos novos continuam entrando no fim.
+    await price.pressSequentially("20");
+    await price.press("Home");
+    await price.pressSequentially("00");
+    await expect(price).toHaveValue(/^R\$\s20,00$/);
     await expect(dialog.getByRole("button", { name: "Tirar foto" })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Escolher da galeria" })).toBeVisible();
     await expect(dialog.getByLabel("Tirar foto do produto")).toHaveAttribute(
@@ -76,6 +82,13 @@ test("cadastra fotos e variações como descrições simples", async ({ context,
     expect(saved.variants).toHaveLength(0);
     expect(saved.images).toHaveLength(2);
     expect(saved.priceStartsAt).toBe(true);
+
+    const adminCard = page.locator("article").filter({ hasText: productName });
+
+    await expect(adminCard.getByText("a partir de")).toBeVisible();
+    await expect(adminCard.getByText("2 variações")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Meus produtos \d+$/ })).toBeVisible();
+    await expect(page.getByText(/^\d+ de \d+ produtos do seu plano/)).toBeVisible();
 
     await page.goto(`/${fixtures.firstSlug}`);
     const card = page.locator("article").filter({ hasText: productName });

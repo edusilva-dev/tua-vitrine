@@ -538,7 +538,11 @@ export function Storefront({
               Nossa seleção
             </p>
             <h2 className="font-heading text-2xl font-semibold">
-              {favoritesOnly ? "Seus favoritos" : "Todos os produtos"}{" "}
+              {favoritesOnly
+                ? "Seus favoritos"
+                : promotionActive && promotion
+                  ? promotion.title
+                  : "Todos os produtos"}{" "}
               <span className="ml-2 text-sm font-normal text-muted-foreground">
                 {favoritesOnly ? products.length : catalog.pagination.total}
               </span>

@@ -34,6 +34,7 @@ export default async function ProductsPage({
       categories={categories}
       canImportProducts={entitlements.canImportProducts}
       productLimit={entitlements.productLimit}
+      catalogProducts={entitlements.catalogProducts}
       imagesPerProductLimit={entitlements.imagesPerProductLimit}
       needsProductSelection={entitlements.needsProductSelection}
       initialQuery={params.q ?? ""}
